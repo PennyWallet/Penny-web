@@ -1,10 +1,14 @@
 /**
- * Receipts with status and explorer links; Clear history.
+ * Receipts with status and explorer links; 'Clear history'.
  *
- * Roadmap: R5.09 · Req: H1–H3
- * Status: scaffold stub. Implement per ROADMAP.md, then update ROADMAP.md.
+ * Roadmap: R5.09 · Req: H1, H2, H3
  */
+import { NotBuiltYet, Page } from '../components/Page.js';
 
-export function History(): null {
-  return null; // TODO(R5.09)
+export function History() {
+  return (
+    <Page title="History">
+      <NotBuiltYet task="R5.09" what="Your payments on this device will be listed here." />
+    </Page>
+  );
 }

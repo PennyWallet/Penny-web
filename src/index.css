@@ -1,0 +1,3 @@
+@import 'tailwindcss';
+/* Shared components live in packages/ui; Tailwind must scan them for class names. */
+@source '../../../packages/ui/src';
