@@ -57,10 +57,22 @@ export async function sendCallback(
   const runtime = deps.runtime;
   if (runtime === undefined) return 'manual'; // not Chrome, or the extension isn't installed
   await new Promise<void>((resolve, reject) => {
-    runtime.sendMessage(target.extensionId, { type: 'penny/paired', ...payload }, () => {
+    runtime.sendMessage(target.extensionId, { type: 'penny/paired', ...payload }, (response) => {
       const err = runtime.lastError;
       if (err !== undefined) reject(new Error(err.message ?? 'The extension did not answer'));
-      else resolve();
+      // The extension checks the rule on-chain and says if it didn't match; then the user copies it over.
+      else if (
+        typeof response === 'object' &&
+        response !== null &&
+        (response as { ok?: unknown }).ok === false
+      ) {
+        const reason = (response as { reason?: unknown }).reason;
+        reject(
+          new Error(
+            `The extension refused it: ${typeof reason === 'string' ? reason : 'no reason'}`,
+          ),
+        );
+      } else resolve();
     });
   });
   return 'sent';

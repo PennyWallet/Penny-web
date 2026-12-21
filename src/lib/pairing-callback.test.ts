@@ -82,6 +82,13 @@ describe('sendCallback', () => {
     await expect(
       sendCallback({ kind: 'extension', extensionId: EXT }, PAYLOAD, { fetch, runtime }),
     ).rejects.toThrow('Could not establish connection');
+    const refusing = {
+      sendMessage: (_id: string, _m: unknown, cb?: (r: unknown) => void) =>
+        cb?.({ ok: false, reason: 'rule not found' }),
+    };
+    await expect(
+      sendCallback({ kind: 'extension', extensionId: EXT }, PAYLOAD, { fetch, runtime: refusing }),
+    ).rejects.toThrow('rule not found');
     const fetch500 = (() =>
       Promise.resolve(new Response('', { status: 500 }))) as unknown as typeof fetch;
     await expect(
