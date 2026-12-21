@@ -182,6 +182,22 @@ function PayLink({ url }: { url: string }) {
             </p>
           </div>
         )}
+      {state.step === 'failed' &&
+        state.error instanceof PennyError &&
+        state.error.code === 'DEVICE_REVOKED' && (
+          <div role="status" className="card animate-swap space-y-4 p-5 sm:p-6">
+            <div className="space-y-1">
+              <p className="text-lead font-semibold text-ink">This browser can't pay right now.</p>
+              <p className="text-body text-ink-2">
+                Its key is no longer connected to your wallet, so nothing was paid. Set it up again
+                to get a new key and daily limit.
+              </p>
+            </div>
+            <Link href="/onboard" className="btn btn-secondary no-underline">
+              Set it up again
+            </Link>
+          </div>
+        )}
       {state.step === 'failed' && !isQuiet(state.error) && (
         <Notice tone="danger" role="alert">
           {errorMessage(state.error).title}
@@ -234,10 +250,16 @@ function PayLink({ url }: { url: string }) {
   );
 }
 
-/** Outcomes the user chose (cancel) or caused (muting by cancels): shown as status, not as errors. */
+/**
+ * Outcomes the user chose (cancel), caused (muting by cancels), or did elsewhere (revoking this browser from
+ * Devices): shown as status, not as errors.
+ */
 function isQuiet(error: unknown): boolean {
   return (
-    error instanceof PennyError && (error.code === 'USER_REJECTED' || error.code === 'SITE_MUTED')
+    error instanceof PennyError &&
+    (error.code === 'USER_REJECTED' ||
+      error.code === 'SITE_MUTED' ||
+      error.code === 'DEVICE_REVOKED')
   );
 }
 
