@@ -22,10 +22,12 @@ if (!loaded.ok) {
   createRoot(root).render(
     <StrictMode>
       <TestnetBanner />
-      <main className="mx-auto max-w-2xl p-6">
-        <h1 className="text-xl font-semibold">Penny isn't configured</h1>
-        <p className="mt-2">Run `pnpm run setup` in the repo, then restart the PWA.</p>
-        <pre className="mt-4 whitespace-pre-wrap text-sm text-red-800">{loaded.message}</pre>
+      <main className="mx-auto max-w-2xl p-6 text-ink">
+        <h1 className="font-serif text-title">Penny isn't configured</h1>
+        <p className="mt-2 text-ink-2">Run `pnpm run setup` in the repo, then restart the PWA.</p>
+        <pre className="mt-4 whitespace-pre-wrap notice text-fine text-danger">
+          {loaded.message}
+        </pre>
       </main>
     </StrictMode>,
   );

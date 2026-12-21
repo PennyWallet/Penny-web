@@ -10,6 +10,7 @@ import { CapMeter } from '@penny/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApp } from '../app-context.js';
+import { Loading, Notice, Skeleton } from '../components/Feedback.js';
 import { Link } from '../components/Link.js';
 import { Page } from '../components/Page.js';
 import { errorMessage } from '../lib/error-message.js';
@@ -32,25 +33,36 @@ export function Devices() {
     (a, b) => Number(a.revoked) - Number(b.revoked) || b.createdAt - a.createdAt,
   );
   return (
-    <Page title="Devices">
-      <p className="text-sm text-stone-600">
-        Each device has its own key and its own daily limit, enforced on-chain by your wallet. To
-        add your browser extension, open it and choose “Connect to Penny”; it will send you to a
-        pairing page here.
-      </p>
-      {devices.data !== undefined && list.length === 0 && (
-        <p>
-          No devices yet.{' '}
-          <Link href="/onboard" className="underline">
+    <Page
+      title="Devices"
+      lead="Each device has its own key and its own daily limit, enforced on-chain by your wallet."
+    >
+      {devices.data === undefined ? (
+        <Loading label="Reading your devices…">
+          <div className="card space-y-4 p-5 sm:p-6">
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-4 w-64" />
+            <Skeleton className="h-2 w-full" />
+          </div>
+        </Loading>
+      ) : list.length === 0 ? (
+        <div className="card space-y-3 p-5 sm:p-6">
+          <p className="text-body text-ink">No devices yet.</p>
+          <Link href="/onboard" className="btn btn-primary no-underline">
             Set up this browser
           </Link>
-        </p>
+        </div>
+      ) : (
+        <ul className="card ledger stagger overflow-hidden" aria-label="Devices">
+          {list.map((d) => (
+            <DeviceItem key={d.id} device={d} />
+          ))}
+        </ul>
       )}
-      <ul className="space-y-3">
-        {list.map((d) => (
-          <DeviceItem key={d.id} device={d} />
-        ))}
-      </ul>
+      <p className="text-fine text-ink-3">
+        To add your browser extension, open it and choose “Connect to Penny”; it will send you to a
+        pairing page here.
+      </p>
     </Page>
   );
 }
@@ -73,17 +85,24 @@ function DeviceItem({ device }: { device: DeviceKey }) {
   });
 
   return (
-    <li className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-medium">{device.label}</p>
-          <p className="text-xs text-stone-500">
+    <li className={`space-y-4 p-5 sm:p-6 ${device.revoked ? 'bg-paper/60' : ''}`}>
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0 space-y-0.5">
+          <p
+            className={`truncate text-lead font-semibold ${device.revoked ? 'text-ink-2' : 'text-ink'}`}
+          >
+            {device.label}
+          </p>
+          <p className="text-fine text-ink-3">
             {SURFACE[device.surface]} · rule {device.contextRuleId} · added{' '}
             {new Date(device.createdAt).toLocaleDateString()}
           </p>
         </div>
         {device.revoked && (
-          <span className="rounded bg-stone-200 px-1.5 py-0.5 text-xs">Revoked</span>
+          <span className="flex shrink-0 items-center gap-1.5 text-fine font-medium text-ink-3">
+            <span aria-hidden="true" className="size-1.5 rotate-45 border border-ink-3" />
+            Revoked
+          </span>
         )}
       </div>
 
@@ -97,12 +116,23 @@ function DeviceItem({ device }: { device: DeviceKey }) {
           estimated={usage.data.estimated}
         />
       )}
+      {!device.revoked && usage.isPending && (
+        <Loading label="Reading today's use from the chain…">
+          <div className="space-y-2.5">
+            <div className="flex justify-between">
+              <Skeleton className="h-5 w-14" />
+              <Skeleton className="h-5 w-36" />
+            </div>
+            <Skeleton className="h-2 w-full" />
+          </div>
+        </Loading>
+      )}
       {!device.revoked && usage.isError && (
-        <p className="text-sm text-stone-500">Couldn't read today's use from the chain.</p>
+        <p className="text-fine text-ink-3">Couldn't read today's use from the chain.</p>
       )}
 
       {revoke.data !== undefined && (
-        <p role="status" className="text-sm text-emerald-800">
+        <p role="status" className="animate-swap text-fine text-positive">
           Revoked ·{' '}
           <a
             href={explorerTx(revoke.data.tx)}
@@ -115,11 +145,11 @@ function DeviceItem({ device }: { device: DeviceKey }) {
         </p>
       )}
       {revoke.isError && (
-        <p role="alert" className="text-sm text-red-800">
+        <Notice tone="danger" role="alert">
           {errorMessage(revoke.error).title}
           {errorMessage(revoke.error).detail !== undefined &&
             `: ${errorMessage(revoke.error).detail}`}
-        </p>
+        </Notice>
       )}
 
       {!device.revoked &&
@@ -127,37 +157,43 @@ function DeviceItem({ device }: { device: DeviceKey }) {
           <div
             role="group"
             aria-label={`Confirm revoking ${device.label}`}
-            className="space-y-2 text-sm"
+            className="animate-swap space-y-3 rounded-control bg-danger-wash p-4"
           >
-            <p>
+            <p className="text-body text-ink">
               Revoke {device.label}? Its key will stop working on-chain right away
               {device.surface === 'web'
                 ? ', and this browser will need to be set up again to pay'
                 : ''}
               . Your passkey will ask you to confirm.
             </p>
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => revoke.mutate()}
                 disabled={revoke.isPending}
-                className="rounded-lg bg-red-700 px-3 py-1.5 font-medium text-white disabled:opacity-60"
+                className="btn btn-danger"
               >
                 {revoke.isPending ? 'Revoking…' : 'Revoke'}
               </button>
-              <button type="button" onClick={() => setConfirming(false)} className="underline">
+              <button
+                type="button"
+                onClick={() => setConfirming(false)}
+                className="btn btn-secondary"
+              >
                 Keep it
               </button>
             </div>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => setConfirming(true)}
-            className="text-sm text-red-800 underline"
-          >
-            Revoke…
-          </button>
+          <div className="-mb-2 -ml-2">
+            <button
+              type="button"
+              onClick={() => setConfirming(true)}
+              className="btn btn-quiet-danger text-fine"
+            >
+              Revoke…
+            </button>
+          </div>
         ))}
     </li>
   );

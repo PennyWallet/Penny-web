@@ -4,12 +4,13 @@
  *
  * Roadmap: R5.05 · Req: W3, W4, L3
  */
-import { formatUsdc, type DeviceKey, type WalletRecord } from '@penny/core';
+import { DEFAULTS, formatUsdc, type DeviceKey, type WalletRecord } from '@penny/core';
 import { CapMeter, Money, ReceiptRow } from '@penny/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import QRCode from 'qrcode';
 import { useState } from 'react';
 import { useApp } from '../app-context.js';
+import { Loading, Notice, ReceiptSkeleton, Skeleton } from '../components/Feedback.js';
 import { Link } from '../components/Link.js';
 import { Page } from '../components/Page.js';
 import { errorMessage } from '../lib/error-message.js';
@@ -18,10 +19,6 @@ import { claimTestFunds } from '../lib/faucet.js';
 import { timeAgo } from '../lib/time.js';
 import { getPenny } from '../penny.js';
 
-const button =
-  'rounded-lg bg-orange-700 px-4 py-2 font-medium text-white hover:bg-orange-800 disabled:opacity-60';
-const card = 'rounded-xl border border-stone-200 bg-white p-4';
-
 export function Home() {
   const { platform } = useApp();
   const wallet = useQuery({
@@ -29,30 +26,96 @@ export function Home() {
     queryFn: async () => (await platform.store.wallet.get()) ?? null,
   });
 
-  if (wallet.isPending) return <Page title="Wallet">{null}</Page>;
+  if (wallet.isPending) {
+    return (
+      <Page title="Wallet">
+        <Loading label="Opening your wallet…">
+          <div className="card space-y-4 p-5 sm:p-6">
+            <Skeleton className="h-4 w-16" />
+            <Skeleton className="h-11 w-48" />
+            <Skeleton className="h-11 w-36" />
+          </div>
+        </Loading>
+      </Page>
+    );
+  }
   if (wallet.isError) {
     return (
       <Page title="Wallet">
-        <p role="alert" className="text-red-700">
-          Penny couldn't open its storage on this device.
-        </p>
+        <Notice tone="danger" role="alert">
+          Penny couldn't open its storage on this device. Reload the page; if it keeps happening,
+          check that this browser allows site storage.
+        </Notice>
       </Page>
     );
   }
-  if (wallet.data === null) {
-    return (
-      <Page title="Welcome to Penny">
-        <p>
-          Pay for articles, files and APIs with test USDC, within limits you set and the chain
-          enforces.
-        </p>
-        <Link href="/onboard" className={`inline-block ${button}`}>
+  if (wallet.data === null) return <Welcome />;
+  return <WalletHome wallet={wallet.data} />;
+}
+
+/** First run: what Penny does, and the limits that apply before any money moves. */
+function Welcome() {
+  const rules = [
+    {
+      what: 'This browser can spend',
+      amount: formatUsdc(DEFAULTS.webCapPerDay),
+      per: 'a day',
+      how: 'Enforced on-chain by your wallet, not just by this app.',
+    },
+    {
+      what: 'Pays without asking',
+      amount: formatUsdc(DEFAULTS.autoPayLimit),
+      per: 'or less',
+      how: 'Only on sites you chose to trust. Checked by Penny on this device.',
+    },
+    {
+      what: 'Most one site can take',
+      amount: formatUsdc(DEFAULTS.siteBudgetPerDay),
+      per: 'a day',
+      how: 'Checked by Penny on this device. Anything more, it asks.',
+    },
+  ];
+  return (
+    <Page
+      display
+      title="Pay for the web, a few cents at a time."
+      lead="Penny pays for articles, files and APIs that ask for payment (HTTP 402) in test USDC on Stellar testnet, within limits you set and the chain enforces."
+    >
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
+        <Link href="/onboard" className="btn btn-primary h-12 px-6 text-lead no-underline">
           Create a wallet
         </Link>
-      </Page>
-    );
-  }
-  return <WalletHome wallet={wallet.data} />;
+        <p className="text-fine text-ink-3">One passkey. No seed phrase, no fees to set up.</p>
+      </div>
+
+      <section aria-labelledby="rules-h" className="card mt-10 sm:mt-14">
+        <h2 id="rules-h" className="px-5 pt-5 text-body font-semibold text-ink sm:px-6">
+          The limits, before you spend anything
+        </h2>
+        <dl className="ledger stagger px-5 pb-1 sm:px-6">
+          {rules.map((r) => (
+            <div
+              key={r.what}
+              className="grid grid-cols-1 gap-x-6 gap-y-1 py-4 sm:grid-cols-[1fr_auto] sm:items-baseline"
+            >
+              <dt className="text-body text-ink">
+                {r.what}
+                <span className="mt-0.5 block text-fine text-ink-3">{r.how}</span>
+              </dt>
+              <dd className="figure text-lead text-ink sm:text-right">
+                <Money value={r.amount} />{' '}
+                <span className="font-sans text-fine font-normal text-ink-3">{r.per}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <p className="text-fine text-ink-3">
+        These are the defaults; you can lower them later. Test USDC has no value, and Penny is
+        unaudited.
+      </p>
+    </Page>
+  );
 }
 
 function WalletHome({ wallet }: { wallet: WalletRecord }) {
@@ -103,133 +166,188 @@ function WalletHome({ wallet }: { wallet: WalletRecord }) {
 
   return (
     <Page title="Wallet">
-      <section className={card} aria-labelledby="balance-h">
-        <h2 id="balance-h" className="text-sm text-stone-500">
-          Balance
-        </h2>
-        <p className="mt-1 text-3xl font-semibold">
-          {balance.data !== undefined ? (
-            <Money value={formatUsdc(balance.data)} />
-          ) : balance.isError ? (
-            <span className="text-base text-red-700">{errorMessage(balance.error).title}</span>
-          ) : (
-            <span className="text-stone-400">…</span>
-          )}
-        </p>
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => faucet.mutate()}
-            disabled={faucet.isPending}
-            className={button}
-          >
-            {faucet.isPending ? 'Sending test USDC…' : 'Get test funds'}
-          </button>
-          {faucet.data?.ok === true && (
-            <span role="status" className="text-sm text-emerald-800">
-              +{formatUsdc(faucet.data.amount)} USDC ·{' '}
-              <a
-                href={explorerTx(faucet.data.tx)}
-                target="_blank"
-                rel="noreferrer"
-                className="underline"
+      {/* The passbook: what you hold, and what this browser may spend today. */}
+      <div className="card">
+        <section className="p-5 sm:p-6" aria-labelledby="balance-h">
+          <h2 id="balance-h" className="label">
+            Balance
+          </h2>
+          <div className="mt-2 min-h-11">
+            {balance.data !== undefined ? (
+              <p key="value" className="figure animate-swap text-figure text-ink">
+                <Money value={formatUsdc(balance.data)} />
+              </p>
+            ) : balance.isError ? (
+              <p role="alert" className="text-body text-danger">
+                {errorMessage(balance.error).title}
+              </p>
+            ) : (
+              <Loading label="Reading your balance…">
+                <Skeleton className="h-11 w-44" />
+              </Loading>
+            )}
+          </div>
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
+            <button
+              type="button"
+              onClick={() => faucet.mutate()}
+              disabled={faucet.isPending}
+              className="btn btn-primary"
+            >
+              {faucet.isPending ? 'Sending test USDC…' : 'Get test funds'}
+            </button>
+            {faucet.data?.ok === true && (
+              <span role="status" className="animate-swap text-fine text-positive">
+                +{formatUsdc(faucet.data.amount)} USDC arrived ·{' '}
+                <a
+                  href={explorerTx(faucet.data.tx)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline"
+                >
+                  transaction
+                </a>
+              </span>
+            )}
+            {faucet.data?.ok === false && (
+              <span role="alert" className="animate-swap text-fine text-danger">
+                {faucet.data.message}
+              </span>
+            )}
+          </div>
+        </section>
+
+        <section className="border-t border-rule p-5 sm:p-6" aria-labelledby="limit-h">
+          <h2 id="limit-h" className="sr-only">
+            Daily limit
+          </h2>
+          {device.data === null ? (
+            <div className="animate-swap flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-0.5">
+                <p className="text-body font-semibold text-ink">This browser can't pay yet.</p>
+                <p className="text-fine text-ink-3">
+                  It needs its own key with a daily limit, which your passkey sets on-chain.
+                </p>
+              </div>
+              <Link
+                href="/onboard"
+                className="btn btn-secondary shrink-0 self-start no-underline sm:self-auto"
               >
-                transaction
-              </a>
-            </span>
+                Set it up
+              </Link>
+            </div>
+          ) : usage.data ? (
+            <CapMeter
+              label="This browser"
+              spent={usage.data.spent}
+              cap={device.data?.capPerPeriod ?? 0n}
+              spentLabel={formatUsdc(usage.data.spent)}
+              capLabel={formatUsdc(device.data?.capPerPeriod ?? 0n)}
+              estimated={usage.data.estimated}
+              resetsLabel="The limit is enforced on-chain by your wallet; it rolls over 24 hours after each payment."
+            />
+          ) : (
+            <Loading label="Reading today's limit…">
+              <div className="space-y-3">
+                <div className="flex justify-between">
+                  <Skeleton className="h-5 w-28" />
+                  <Skeleton className="h-5 w-36" />
+                </div>
+                <Skeleton className="h-2 w-full" />
+              </div>
+            </Loading>
           )}
-          {faucet.data?.ok === false && (
-            <span role="alert" className="text-sm text-red-800">
-              {faucet.data.message}
-            </span>
-          )}
-        </div>
-      </section>
+        </section>
+      </div>
 
-      <section className={card} aria-labelledby="limit-h">
-        <h2 id="limit-h" className="sr-only">
-          Daily limit
-        </h2>
-        {device.data === null ? (
-          <p className="text-sm">
-            This browser can't pay yet.{' '}
-            <Link href="/onboard" className="text-orange-800 underline">
-              Set it up
-            </Link>
-          </p>
-        ) : usage.data ? (
-          <CapMeter
-            label="This browser"
-            spent={usage.data.spent}
-            cap={device.data?.capPerPeriod ?? 0n}
-            spentLabel={formatUsdc(usage.data.spent)}
-            capLabel={formatUsdc(device.data?.capPerPeriod ?? 0n)}
-            estimated={usage.data.estimated}
-            resetsLabel="The limit is enforced on-chain by your wallet; it rolls over 24 hours after each payment."
-          />
-        ) : (
-          <p className="text-sm text-stone-500">Reading today's limit…</p>
-        )}
-      </section>
-
-      <section className={card} aria-labelledby="recent-h">
-        <div className="flex items-baseline justify-between">
-          <h2 id="recent-h" className="font-medium">
+      <section className="card" aria-labelledby="recent-h">
+        <div className="flex items-baseline justify-between gap-4 px-5 pt-4 sm:px-6">
+          <h2 id="recent-h" className="text-body font-semibold text-ink">
             Recent payments
           </h2>
-          <Link href="/history" className="text-sm text-orange-800 underline">
+          <Link href="/history" className="btn btn-quiet -mr-2 text-fine">
             All history
           </Link>
         </div>
-        {recent.data !== undefined && recent.data.length === 0 && (
-          <p className="mt-2 text-sm text-stone-500">
-            No payments yet. Try the demo article on the merchant page.
-          </p>
-        )}
-        <ul className="divide-y divide-stone-100">
-          {recent.data?.map((r) => (
-            <ReceiptRow
-              key={r.id}
-              receipt={r}
-              amountLabel={formatUsdc(r.amount)}
-              explorerTxUrl={explorerTx}
-              when={timeAgo(r.createdAt, Date.now())}
-            />
-          ))}
-        </ul>
+        <div className="px-5 pb-1.5 sm:px-6">
+          {recent.data === undefined ? (
+            <Loading label="Reading recent payments…">
+              <ReceiptSkeleton rows={2} />
+            </Loading>
+          ) : recent.data.length === 0 ? (
+            <p className="pt-1 pb-4 text-fine text-ink-3">
+              No payments yet. Try the demo article on the merchant page.
+            </p>
+          ) : (
+            <ul className="ledger stagger">
+              {recent.data.map((r) => (
+                <ReceiptRow
+                  key={r.id}
+                  receipt={r}
+                  amountLabel={formatUsdc(r.amount)}
+                  explorerTxUrl={explorerTx}
+                  when={timeAgo(r.createdAt, Date.now())}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
       </section>
 
-      <section className={`${card} flex flex-wrap items-center gap-4`} aria-labelledby="address-h">
-        {qr.data !== undefined && (
-          <img
-            src={qr.data}
-            alt="QR code of your wallet address"
-            width={176}
-            height={176}
-            className="rounded"
-          />
-        )}
-        <div className="min-w-0 flex-1 space-y-2">
-          <h2 id="address-h" className="font-medium">
+      <section
+        className="card grid gap-5 p-5 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-6 sm:p-6"
+        aria-labelledby="address-h"
+      >
+        <div className="size-[136px] shrink-0 sm:size-[152px]">
+          {qr.data !== undefined ? (
+            <img
+              src={qr.data}
+              alt="QR code of your wallet address"
+              width={176}
+              height={176}
+              className="animate-fade-in size-full mix-blend-multiply [image-rendering:pixelated]"
+            />
+          ) : (
+            <Skeleton className="size-full" />
+          )}
+        </div>
+        <div className="min-w-0 space-y-3">
+          <h2 id="address-h" className="text-body font-semibold text-ink">
             Your address
           </h2>
-          <p className="break-all font-mono text-sm">{wallet.contractId}</p>
-          <div className="flex gap-3 text-sm">
-            <button type="button" onClick={() => void copy()} className="text-orange-800 underline">
+          <p className="font-mono text-fine leading-6 break-all text-ink-2">
+            {chunk(wallet.contractId).map((part, i) => (
+              <span key={i} className="mr-[0.5ch] inline-block">
+                {part}
+              </span>
+            ))}
+          </p>
+          <div className="-ml-2 flex flex-wrap items-center gap-1">
+            <button type="button" onClick={() => void copy()} className="btn btn-quiet">
               {copied ? 'Copied' : 'Copy'}
             </button>
             <a
               href={explorerAccount(wallet.contractId)}
               target="_blank"
               rel="noreferrer"
-              className="underline"
+              className="btn btn-quiet no-underline"
             >
               View on explorer
             </a>
+            <span role="status" className="sr-only">
+              {copied ? 'Address copied' : ''}
+            </span>
           </div>
-          <p className="text-xs text-stone-500">Testnet USDC only. A smart-account (C…) address.</p>
+          <p className="text-fine text-ink-3">
+            A smart-account (C…) address on Stellar testnet. Send test USDC only.
+          </p>
         </div>
       </section>
     </Page>
   );
+}
+
+/** Groups of four characters, so a long address can be read aloud and compared. Copying copies it whole. */
+function chunk(address: string): string[] {
+  return address.match(/.{1,4}/g) ?? [address];
 }

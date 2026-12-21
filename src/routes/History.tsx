@@ -10,6 +10,7 @@ import { ReceiptRow } from '@penny/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApp } from '../app-context.js';
+import { Loading, Notice, ReceiptSkeleton } from '../components/Feedback.js';
 import { Page } from '../components/Page.js';
 import { explorerTx } from '../lib/explorer.js';
 import { timeAgo } from '../lib/time.js';
@@ -35,21 +36,32 @@ export function History() {
   const now = Date.now();
   const list = receipts.data ?? [];
   return (
-    <Page title="History">
-      <p className="text-sm text-stone-600">
-        Kept only on this device. Payments on Stellar are public: anyone can see a transaction on
-        the explorer.
-      </p>
+    <Page
+      title="History"
+      lead="Kept only on this device. Payments on Stellar are public: anyone can see a transaction on the explorer."
+    >
       {receipts.isError && (
-        <p role="alert" className="text-red-800">
+        <Notice tone="danger" role="alert">
           Penny couldn't read its history on this device.
-        </p>
+        </Notice>
+      )}
+      {receipts.isPending && (
+        <Loading label="Reading your history…">
+          <div className="card px-5 sm:px-6">
+            <ReceiptSkeleton rows={3} />
+          </div>
+        </Loading>
       )}
       {receipts.data !== undefined && list.length === 0 && (
-        <p className="text-stone-500">No payments yet.</p>
+        <div className="card p-5 sm:p-6">
+          <p className="text-body text-ink">No payments yet.</p>
+          <p className="mt-1 text-fine text-ink-3">
+            Payments made from this browser show up here, newest first.
+          </p>
+        </div>
       )}
       {list.length > 0 && (
-        <ul className="divide-y divide-stone-100" aria-label="Payments">
+        <ul className="card ledger stagger px-5 sm:px-6" aria-label="Payments">
           {list.map((r) => (
             <ReceiptRow
               key={r.id}
@@ -66,25 +78,40 @@ export function History() {
           <div
             role="group"
             aria-label="Confirm clearing history"
-            className="flex flex-wrap items-center gap-3 text-sm"
+            className="animate-swap space-y-3 rounded-control bg-danger-wash p-4"
           >
-            <span>Delete the finished payments from this device? This can't be undone.</span>
-            <button
-              type="button"
-              onClick={() => clear.mutate()}
-              disabled={clear.isPending}
-              className="rounded-lg bg-red-700 px-3 py-1.5 font-medium text-white"
-            >
-              Clear history
-            </button>
-            <button type="button" onClick={() => setConfirming(false)} className="underline">
-              Keep it
-            </button>
+            <p className="text-body text-ink">
+              Delete the finished payments from this device? This can't be undone. Payments still in
+              progress are kept.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => clear.mutate()}
+                disabled={clear.isPending}
+                className="btn btn-danger"
+              >
+                Clear history
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirming(false)}
+                className="btn btn-secondary"
+              >
+                Keep it
+              </button>
+            </div>
           </div>
         ) : (
-          <button type="button" onClick={() => setConfirming(true)} className="text-sm underline">
-            Clear history
-          </button>
+          <div className="-ml-2">
+            <button
+              type="button"
+              onClick={() => setConfirming(true)}
+              className="btn btn-quiet-danger text-fine"
+            >
+              Clear history…
+            </button>
+          </div>
         ))}
     </Page>
   );
