@@ -1,8 +1,28 @@
 /**
- * createPenny(browserPlatform, config) with the passkey-enabled WalletAdmin. The ONLY place the passkey is used.
+ * The PWA's passkey wallet: the ONLY place the passkey is used (Decision.md D11). Built lazily, on the first
+ * create or connect, so loading the app never touches WebAuthn.
  *
- * Roadmap: R5.03 (built with the passkey wiring; R5.01 needs no Penny instance) · Design: Decision.md D11
- * Status: scaffold stub. Implement per ROADMAP.md, then update ROADMAP.md.
+ * Roadmap: R5.03 · Design: Decision.md D11, D24
  */
+import {
+  createPasskeyKit,
+  createPasskeyWallet,
+  type PasskeyWallet,
+  type PennyConfig,
+  type Platform,
+} from '@penny/core';
 
-export {};
+let wallet: PasskeyWallet | undefined;
+
+export function passkeyWallet(config: PennyConfig, platform: Platform): PasskeyWallet {
+  wallet ??= createPasskeyWallet({
+    // The passkey is bound to the host the PWA is served from (rpId) and checked against its origin.
+    kit: createPasskeyKit(config, {
+      rpId: window.location.hostname,
+      origin: window.location.origin,
+    }),
+    store: platform.store,
+    now: platform.now,
+  });
+  return wallet;
+}
