@@ -2,7 +2,7 @@
  * The PWA's passkey wallet: the ONLY place the passkey is used (Decision.md D11). Built lazily, on the first
  * create or connect, so loading the app never touches WebAuthn.
  *
- * Roadmap: R5.03 · Design: Decision.md D11, D24
+ * Roadmap: R5.03, R5.04 · Design: Decision.md D11, D24
  */
 import {
   createPasskeyKit,
@@ -22,6 +22,8 @@ export function passkeyWallet(config: PennyConfig, platform: Platform): PasskeyW
       origin: window.location.origin,
     }),
     store: platform.store,
+    keyStore: platform.keyStore,
+    config,
     now: platform.now,
   });
   return wallet;
