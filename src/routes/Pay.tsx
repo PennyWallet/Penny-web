@@ -6,10 +6,12 @@
  * Roadmap: R5.06 · Req: PAY4, PAY10
  */
 import { formatUsdc, PennyError, type Approver, type Penny, type Receipt } from '@penny/core';
+import { Money } from '@penny/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../app-context.js';
 import { useApprover } from '../approver.js';
+import { Notice, ProgressLedger, Tick } from '../components/Feedback.js';
 import { Link } from '../components/Link.js';
 import { Page } from '../components/Page.js';
 import { errorMessage } from '../lib/error-message.js';
@@ -40,13 +42,18 @@ export function Pay() {
   const target = parseTarget(raw);
   if (target === null || target.origin === window.location.origin) {
     return (
-      <Page title="Pay for a link">
-        <p>This page pays a link. Open it from a "Pay with Penny" button.</p>
+      <Page
+        title="Pay for a link"
+        lead='This page pays a link. Open it from a "Pay with Penny" button on a site that charges for content.'
+      >
         {raw !== null && (
-          <p role="alert" className="text-sm text-red-800">
+          <Notice tone="danger" role="alert">
             That link isn't a web address Penny can pay.
-          </p>
+          </Notice>
         )}
+        <Link href="/" className="btn btn-secondary no-underline">
+          Back to your wallet
+        </Link>
       </Page>
     );
   }
@@ -92,29 +99,68 @@ function PayLink({ url }: { url: string }) {
   const host = new URL(url).host;
   if (ready.data === null) {
     return (
-      <Page title={`Pay ${host}`}>
-        <p>You need a Penny wallet first.</p>
-        <Link href="/onboard" className="text-orange-800 underline">
+      <Page title={`Pay ${host}`} lead="You need a Penny wallet first.">
+        <Link href="/onboard" className="btn btn-primary no-underline">
           Create a wallet
         </Link>
       </Page>
     );
   }
 
+  const asking = sheet !== null;
+  const working = state.step === 'checking' || state.step === 'paying';
   return (
-    <Page title={`Pay ${host}`}>
-      <p className="break-all text-sm text-stone-500">{url}</p>
-      {state.step === 'checking' && <p role="status">Checking the price…</p>}
-      {state.step === 'paying' && <p role="status">Paying… this takes a few seconds on testnet.</p>}
+    <Page
+      title={`Pay ${host}`}
+      lead={<span className="font-mono text-fine break-all text-ink-3">{url}</span>}
+    >
+      {working && (
+        <div className="card px-5 sm:px-6">
+          {state.step === 'checking' && (
+            <p role="status" className="sr-only">
+              Checking the price…
+            </p>
+          )}
+          {state.step === 'paying' && (
+            <p role="status" className="sr-only">
+              Paying… this takes a few seconds on testnet.
+            </p>
+          )}
+          <ProgressLedger
+            label="Payment progress"
+            items={[
+              {
+                text: 'Check the price',
+                state: state.step === 'checking' && !asking ? 'current' : 'done',
+                detail: `Asking ${host} what this costs.`,
+              },
+              {
+                text: 'Your approval',
+                state: state.step === 'paying' ? 'done' : asking ? 'current' : 'next',
+                detail: 'Penny is asking you before it pays.',
+              },
+              {
+                text: 'Sign once and send',
+                state: state.step === 'paying' ? 'current' : 'next',
+                detail: 'Paying… this takes a few seconds on testnet.',
+              },
+              { text: 'Show what you bought', state: 'next' },
+            ]}
+          />
+        </div>
+      )}
       {state.step === 'failed' &&
         state.error instanceof PennyError &&
         state.error.code === 'USER_REJECTED' && (
-          <div role="status" className="space-y-2 text-sm">
-            <p>You cancelled. Nothing was paid.</p>
+          <div role="status" className="card animate-swap space-y-4 p-5 sm:p-6">
+            <div className="space-y-1">
+              <p className="text-lead font-semibold text-ink">You cancelled.</p>
+              <p className="text-body text-ink-2">Nothing was paid.</p>
+            </div>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="text-orange-800 underline"
+              className="btn btn-secondary"
             >
               Show the price again
             </button>
@@ -123,38 +169,64 @@ function PayLink({ url }: { url: string }) {
       {state.step === 'failed' &&
         state.error instanceof PennyError &&
         state.error.code === 'SITE_MUTED' && (
-          <p role="status" className="text-sm">
-            You declined this site 3 times, so Penny stopped asking for an hour. Nothing was paid.
-          </p>
+          <div role="status" className="card animate-swap space-y-1 p-5 sm:p-6">
+            <p className="text-lead font-semibold text-ink">
+              Penny stopped asking this site for an hour.
+            </p>
+            <p className="text-body text-ink-2">
+              You declined it 3 times. Nothing was paid. You can unmute it in{' '}
+              <Link href="/settings" className="text-accent underline">
+                Settings
+              </Link>
+              .
+            </p>
+          </div>
         )}
       {state.step === 'failed' && !isQuiet(state.error) && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
+        <Notice tone="danger" role="alert">
           {errorMessage(state.error).title}
           {errorMessage(state.error).detail !== undefined &&
             `: ${errorMessage(state.error).detail}`}
-        </p>
+        </Notice>
       )}
       {state.step === 'done' && (
         <>
           {state.receipt !== undefined && (
-            <p role="status" className="text-sm text-emerald-800">
-              Paid {formatUsdc(state.receipt.amount)} USDC
-              {state.receipt.txHash !== undefined && (
-                <>
-                  {' · '}
-                  <a
-                    href={explorerTx(state.receipt.txHash)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline"
-                  >
-                    transaction
-                  </a>
-                </>
-              )}
-            </p>
+            <div
+              role="status"
+              className="card animate-swap flex items-center gap-4 p-5 sm:gap-5 sm:p-6"
+            >
+              <Tick className="size-10 shrink-0 text-positive" />
+              <div className="min-w-0 flex-1">
+                <p className="text-lead font-semibold text-positive">
+                  Paid <span className="sr-only">{formatUsdc(state.receipt.amount)} USDC</span>
+                </p>
+                <p className="text-fine text-ink-3">
+                  to {host}
+                  {state.receipt.txHash !== undefined && (
+                    <>
+                      {' · '}
+                      <a
+                        href={explorerTx(state.receipt.txHash)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-accent underline"
+                      >
+                        transaction
+                      </a>
+                    </>
+                  )}
+                </p>
+              </div>
+              <p
+                aria-hidden="true"
+                className="figure shrink-0 text-[1.75rem] leading-none text-ink"
+              >
+                <Money value={formatUsdc(state.receipt.amount)} />
+              </p>
+            </div>
           )}
-          <Content content={state.content} />
+          <Content content={state.content} host={host} />
         </>
       )}
       {sheet}
@@ -180,7 +252,7 @@ async function payOnce(penny: Penny, url: string, approver: Approver): Promise<S
   }
 }
 
-function Content({ content }: { content: PaidContent }) {
+function Content({ content, host }: { content: PaidContent; host: string }) {
   const [href, setHref] = useState<string>();
   useEffect(() => {
     if (content.kind !== 'file') return;
@@ -190,28 +262,40 @@ function Content({ content }: { content: PaidContent }) {
   }, [content]);
   if (content.kind === 'html') {
     return (
-      <iframe
-        title="Paid content"
-        sandbox=""
-        srcDoc={content.html}
-        className="h-[70vh] w-full rounded-xl border border-stone-200 bg-white"
-      />
+      <figure className="animate-page-in space-y-2 [animation-delay:120ms]">
+        <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3 text-fine">
+          <span className="font-semibold text-ink">From {host}</span>
+          <span className="text-ink-3">The site's page, shown with scripts off</span>
+        </figcaption>
+        <iframe
+          title="Paid content"
+          sandbox=""
+          srcDoc={content.html}
+          className="h-[70vh] w-full rounded-card border border-rule bg-paper-raised"
+        />
+      </figure>
     );
   }
   if (content.kind === 'text') {
     return (
-      <pre className="overflow-auto rounded-xl border border-stone-200 bg-white p-4 text-sm">
-        {content.text}
-      </pre>
+      <figure className="animate-page-in space-y-2 [animation-delay:120ms]">
+        <figcaption className="text-fine font-semibold text-ink">From {host}</figcaption>
+        <pre className="card overflow-auto p-5 font-mono text-fine whitespace-pre-wrap text-ink-2">
+          {content.text}
+        </pre>
+      </figure>
     );
   }
   return href === undefined ? null : (
-    <a
-      href={href}
-      download={content.filename}
-      className="inline-block rounded-lg bg-orange-700 px-4 py-2 font-medium text-white hover:bg-orange-800"
-    >
-      Download {content.filename}
-    </a>
+    <div className="card animate-page-in flex flex-col gap-4 p-5 [animation-delay:120ms] sm:flex-row sm:items-center sm:justify-between sm:p-6">
+      <div className="min-w-0">
+        <p className="text-fine text-ink-3">From {host}</p>
+        <p className="truncate font-mono text-body text-ink">{content.filename}</p>
+      </div>
+      <a href={href} download={content.filename} className="btn btn-primary shrink-0 no-underline">
+        Download
+        <span className="sr-only"> {content.filename}</span>
+      </a>
+    </div>
   );
 }

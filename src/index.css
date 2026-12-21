@@ -1,3 +1,5 @@
+/* PWA stylesheet entry. Tokens and recipes live in packages/ui/src/styles.css (see docs/design.md). */
 @import 'tailwindcss';
+@import '@penny/ui/styles.css';
 /* Shared components live in packages/ui; Tailwind must scan them for class names. */
 @source '../../../packages/ui/src';
