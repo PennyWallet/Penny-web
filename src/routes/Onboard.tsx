@@ -3,9 +3,19 @@
  * this browser knows; (2) let this browser pay: a web device key with a 5 USDC/day limit enforced on-chain;
  * (3) the backup-passkey warning (W5). Each on-chain step is one passkey confirmation.
  *
- * Roadmap: R5.03, R5.04 · Req: W1, W2, W5, L1
+ * A wallet link from another browser (`#handoff=…`, or pasted) connects that wallet here after the kit checks it
+ * on-chain and the passkey confirms (D26).
+ *
+ * Roadmap: R5.03, R5.04, R5.14 · Req: W1, W2, W5, L1
  */
-import { DEFAULTS, formatUsdc as usdc, type DeviceKey } from '@penny/core';
+import {
+  DEFAULTS,
+  formatUsdc as usdc,
+  handoffCodeFrom,
+  parseHandoff,
+  type DeviceKey,
+  type WalletHandoff,
+} from '@penny/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Money } from '@penny/ui';
@@ -66,6 +76,18 @@ export function Onboard() {
     onSuccess: refresh,
   });
   const connect = useMutation({ mutationFn: () => wallet().connect(), onSuccess: refresh });
+  // A link from another browser: read once from the fragment, which never reaches a server.
+  const [handoffInput, setHandoffInput] = useState(() => window.location.hash);
+  const [pasted, setPasted] = useState('');
+  const handoff = readHandoff(handoffInput);
+  const connectHandoff = useMutation({
+    mutationFn: (h: WalletHandoff) => wallet().connectFromHandoff(h),
+    onSuccess: async () => {
+      window.history.replaceState(null, '', window.location.pathname);
+      setHandoffInput('');
+      await refresh();
+    },
+  });
   const addDevice = useMutation({
     mutationFn: () =>
       wallet().addDevice({ surface: 'web', label: 'This browser', capPerPeriod: WEB_CAP }),
@@ -183,6 +205,53 @@ export function Onboard() {
     );
   }
 
+  // Step 1a: a wallet link from another browser.
+  if (handoff !== undefined) {
+    return (
+      <Page
+        title="Open your wallet here"
+        lead="This link comes from a browser where you already use Penny. Penny checks the wallet on Stellar testnet, then your passkey confirms it's yours."
+      >
+        <StepRuler steps={STEPS} current={0} />
+        <div className="card space-y-4 p-5 sm:p-6">
+          {handoff.ok ? (
+            <>
+              <dl className="space-y-1">
+                <dt className="label">Wallet address</dt>
+                <dd className="font-mono text-fine break-all text-ink-2">
+                  {handoff.value.contractId}
+                </dd>
+              </dl>
+              <button
+                type="button"
+                onClick={() => connectHandoff.mutate(handoff.value)}
+                disabled={connectHandoff.isPending}
+                className="btn btn-primary w-full sm:w-auto"
+              >
+                {connectHandoff.isPending
+                  ? 'Checking… (confirm the passkey)'
+                  : 'Confirm with your passkey'}
+              </button>
+              {connectHandoff.error !== null && <Failure error={connectHandoff.error} />}
+            </>
+          ) : (
+            <Failure error={handoff.error} />
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              window.history.replaceState(null, '', window.location.pathname);
+              setHandoffInput('');
+            }}
+            className="btn btn-quiet -ml-2 text-fine"
+          >
+            Create a new wallet instead
+          </button>
+        </div>
+      </Page>
+    );
+  }
+
   // Step 1: create or connect.
   const busy = create.isPending || connect.isPending;
   const failed = create.error ?? connect.error;
@@ -234,6 +303,43 @@ export function Onboard() {
         </button>
       </p>
       {failed !== null && <Failure error={failed} />}
+      <form
+        className="space-y-1.5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setHandoffInput(pasted.includes('#') ? pasted : `#handoff=${pasted.trim()}`);
+        }}
+      >
+        <label htmlFor="handoff-link" className="block text-fine text-ink-2">
+          Using Penny in another browser? Paste the wallet link from its Settings page.
+        </label>
+        <div className="flex gap-2">
+          <input
+            id="handoff-link"
+            value={pasted}
+            onChange={(e) => setPasted(e.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="https://…/onboard#handoff=…"
+            className="field min-w-0 flex-1 font-mono text-fine"
+          />
+          <button type="submit" disabled={pasted.trim() === ''} className="btn btn-secondary">
+            Open
+          </button>
+        </div>
+      </form>
     </Page>
   );
+}
+
+function readHandoff(
+  input: string,
+): { ok: true; value: WalletHandoff } | { ok: false; error: unknown } | undefined {
+  const code = handoffCodeFrom(input);
+  if (code === undefined || !input.includes('handoff=')) return undefined;
+  try {
+    return { ok: true, value: parseHandoff(code) };
+  } catch (error) {
+    return { ok: false, error };
+  }
 }
