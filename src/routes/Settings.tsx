@@ -12,6 +12,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useApp } from '../app-context.js';
 import { Loading, Skeleton } from '../components/Feedback.js';
 import { Link } from '../components/Link.js';
+import { OpenElsewhere } from '../components/OpenElsewhere.js';
 import { Page } from '../components/Page.js';
 import { checkSettings, type SettingsInput } from '../lib/settings-form.js';
 
@@ -26,6 +27,11 @@ export function Settings() {
     queryKey: ['devices', 'web'],
     queryFn: async (): Promise<DeviceKey | null> =>
       (await platform.store.devices.list()).find((d) => d.surface === 'web' && !d.revoked) ?? null,
+  });
+  // A wallet made here can be handed to another browser even before this browser has its own key (D26).
+  const hasWallet = useQuery({
+    queryKey: ['wallet', 'exists'],
+    queryFn: async () => (await platform.store.wallet.get()) !== undefined,
   });
   const sites = useQuery({
     queryKey: ['siteRules'],
@@ -81,6 +87,7 @@ export function Settings() {
         <Link href="/onboard" className="btn btn-primary no-underline">
           Create or connect a wallet
         </Link>
+        {hasWallet.data === true && <OpenElsewhere />}
       </Page>
     );
   }
@@ -211,6 +218,8 @@ export function Settings() {
           </ul>
         )}
       </section>
+
+      <OpenElsewhere />
     </Page>
   );
 }
