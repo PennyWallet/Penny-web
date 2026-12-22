@@ -23,7 +23,7 @@ if (!loaded.ok) {
     <StrictMode>
       <TestnetBanner />
       <main className="mx-auto max-w-2xl p-6 text-ink">
-        <h1 className="font-serif text-title">Penny isn't configured</h1>
+        <h1 className="font-display text-title">Penny isn't configured</h1>
         <p className="mt-2 text-ink-2">Run `pnpm run setup` in the repo, then restart the PWA.</p>
         <pre className="mt-4 whitespace-pre-wrap notice text-fine text-danger">
           {loaded.message}

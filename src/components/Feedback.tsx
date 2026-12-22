@@ -107,7 +107,7 @@ export function StepRuler({ steps, current }: { steps: readonly string[]; curren
                     : 'text-ink-3'
               }`}
             >
-              <span className="font-serif text-body tabular-nums">{i + 1}</span>
+              <span className="font-display text-body tabular-nums">{i + 1}</span>
               <span className="truncate">{step}</span>
               {state === 'done' && <span className="sr-only">(done)</span>}
             </span>

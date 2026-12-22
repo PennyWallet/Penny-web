@@ -32,7 +32,7 @@ export function Shell({ children }: { children: ReactNode }) {
             className="-mx-1 flex items-center gap-2.5 rounded-control px-1 py-2 text-ink no-underline"
           >
             <Mark />
-            <span className="font-serif text-[1.375rem] leading-none font-semibold tracking-[-0.01em]">
+            <span className="font-display text-[1.375rem] leading-none font-semibold tracking-[-0.01em]">
               Penny
             </span>
           </Link>
@@ -103,7 +103,7 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-/** The mark: a copper coin with a struck rim and a P. Hand-drawn geometry, no font dependency. */
+/** The mark: a mint coin with a struck rim and a P (night ledger, D27). Hand-drawn geometry, no font dependency. */
 function Mark() {
   return (
     <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" className="shrink-0">

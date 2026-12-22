@@ -248,7 +248,7 @@ function Field(props: {
           onChange={(e) => props.onChange(e.target.value)}
           aria-describedby={props.error === undefined ? hintId : `${errId} ${hintId}`}
           aria-invalid={props.error !== undefined}
-          className="field pr-14 font-serif text-lead tabular-nums"
+          className="field pr-14 font-display text-lead tabular-nums"
         />
         <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-label font-semibold tracking-[0.08em] text-ink-3">
           USDC
