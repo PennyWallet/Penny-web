@@ -24,7 +24,7 @@ export function Page({
       <header className={display ? 'space-y-4 pt-4 sm:pt-10' : 'space-y-2'}>
         <h1
           id="page-title"
-          className={`font-serif font-medium break-words text-ink ${
+          className={`font-display font-medium break-words text-ink ${
             display
               ? 'text-[2.5rem] leading-[1.05] tracking-[-0.025em] sm:text-[3.5rem]'
               : 'text-title'

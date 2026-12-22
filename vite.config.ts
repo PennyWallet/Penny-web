@@ -38,8 +38,8 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        background_color: '#f4efe6',
-        theme_color: '#1b1916',
+        background_color: '#0e1311',
+        theme_color: '#0e1311',
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
