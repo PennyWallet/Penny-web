@@ -10,6 +10,7 @@ describe('attachmentName', () => {
     expect(attachmentName('attachment; filename="../../etc/passwd"', 'x')).toBe('....etcpasswd');
     expect(attachmentName(null, 'fallback.bin')).toBe('fallback.bin');
     expect(attachmentName('attachment; filename=""', 'f')).toBe('f');
+    expect(attachmentName('attachment; filename="100%.csv"', 'f')).toBe('100%.csv');
   });
 });
 

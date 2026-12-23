@@ -9,10 +9,19 @@ export type PaidContent =
   | { kind: 'text'; text: string }
   | { kind: 'file'; blob: Blob; filename: string };
 
+/** A site's malformed escape (`100%.csv`) must not turn a finished payment into an error. */
+function decoded(name: string): string {
+  try {
+    return decodeURIComponent(name);
+  } catch {
+    return name;
+  }
+}
+
 /** `attachment; filename="x.csv"` → `x.csv`; path separators and quotes stripped. */
 export function attachmentName(disposition: string | null, fallback: string): string {
   const m = disposition === null ? null : /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
-  const raw = m?.[1] === undefined ? fallback : decodeURIComponent(m[1]);
+  const raw = m?.[1] === undefined ? fallback : decoded(m[1]);
   const clean = raw.replace(/[/\\"]/g, '').trim();
   return clean === '' ? fallback : clean.slice(0, 120);
 }

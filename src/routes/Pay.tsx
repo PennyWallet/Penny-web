@@ -7,8 +7,8 @@
  */
 import { formatUsdc, PennyError, type Approver, type Penny, type Receipt } from '@penny/core';
 import { Money } from '@penny/ui';
-import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '../app-context.js';
 import { useApprover } from '../approver.js';
 import { Notice, ProgressLedger, Tick } from '../components/Feedback.js';
@@ -17,13 +17,14 @@ import { Page } from '../components/Page.js';
 import { errorMessage } from '../lib/error-message.js';
 import { explorerTx } from '../lib/explorer.js';
 import { readPaidContent, type PaidContent } from '../lib/paid-content.js';
+import { paidHeadline, receiptOfVisit } from '../lib/paid-receipt.js';
 import { useLocation } from '../lib/router.js';
 import { getPenny } from '../penny.js';
 
 type State =
   | { step: 'checking' }
   | { step: 'paying' }
-  | { step: 'done'; content: PaidContent; receipt: Receipt | undefined; status: number }
+  | { step: 'done'; content: PaidContent; receipt: Receipt | undefined }
   | { step: 'failed'; error: unknown };
 
 /** Only http(s) links; never javascript:, data: or the PWA itself. */
@@ -63,7 +64,17 @@ export function Pay() {
 function PayLink({ url }: { url: string }) {
   const { config, platform } = useApp();
   const penny = getPenny(config, platform);
-  const { approver, sheet } = useApprover();
+  const queryClient = useQueryClient();
+  // The pipeline has just read the cap to decide, so this comes from its 15 s cache.
+  const remaining = useCallback(async () => {
+    const device = (await platform.store.devices.list()).find(
+      (d) => d.surface === 'web' && !d.revoked,
+    );
+    if (device === undefined) return undefined;
+    const usage = await penny.wallet.capUsage(device);
+    return `${usage.estimated ? 'About ' : ''}${formatUsdc(usage.remaining)} USDC left today for this browser`;
+  }, [penny, platform]);
+  const { approver, sheet } = useApprover(remaining);
   const [state, setState] = useState<State>({ step: 'checking' });
   const ready = useQuery({
     queryKey: ['wallet'],
@@ -90,13 +101,25 @@ function PayLink({ url }: { url: string }) {
     let current = true;
     void attempt.current.result.then((next) => {
       if (current) setState(next);
+      // Balance, limit and history changed: other screens must not show what they read before.
+      void queryClient.invalidateQueries();
     });
     return () => {
       current = false;
     };
-  }, [contractId, url, penny, approver]);
+  }, [contractId, url, penny, approver, queryClient]);
 
   const host = new URL(url).host;
+  if (ready.isError) {
+    return (
+      <Page title={`Pay ${host}`}>
+        <Notice tone="danger" role="alert">
+          Penny couldn't open its storage on this device, so nothing was paid. Reload the page to
+          try again.
+        </Notice>
+      </Page>
+    );
+  }
   if (ready.data === null) {
     return (
       <Page title={`Pay ${host}`} lead="You need a Penny wallet first.">
@@ -108,6 +131,10 @@ function PayLink({ url }: { url: string }) {
   }
 
   const asking = sheet !== null;
+  const headline =
+    state.step === 'done' && state.receipt !== undefined
+      ? paidHeadline(state.receipt.status)
+      : undefined;
   const working = state.step === 'checking' || state.step === 'paying';
   return (
     <Page
@@ -207,18 +234,24 @@ function PayLink({ url }: { url: string }) {
       )}
       {state.step === 'done' && (
         <>
-          {state.receipt !== undefined && (
+          {state.receipt !== undefined && headline !== undefined && (
             <div
               role="status"
               className="card animate-swap flex items-center gap-4 p-5 sm:gap-5 sm:p-6"
             >
-              <Tick className="size-10 shrink-0 text-positive" />
+              {headline.tone === 'positive' && <Tick className="size-10 shrink-0 text-positive" />}
               <div className="min-w-0 flex-1">
-                <p className="text-lead font-semibold text-positive">
-                  Paid <span className="sr-only">{formatUsdc(state.receipt.amount)} USDC</span>
+                <p
+                  className={`text-lead font-semibold ${headline.tone === 'positive' ? 'text-positive' : 'text-caution'}`}
+                >
+                  {headline.title}{' '}
+                  <span className="sr-only">{formatUsdc(state.receipt.amount)} USDC</span>
                 </p>
+                {headline.detail !== undefined && (
+                  <p className="text-fine text-ink-2">{headline.detail}</p>
+                )}
                 <p className="text-fine text-ink-3">
-                  to {host}
+                  to {state.receipt.displayDomain}
                   {state.receipt.txHash !== undefined && (
                     <>
                       {' · '}
@@ -264,11 +297,15 @@ function isQuiet(error: unknown): boolean {
 }
 
 async function payOnce(penny: Penny, url: string, approver: Approver): Promise<State> {
+  const since = Date.now();
   try {
     const res = await penny.fetch(url, undefined, { approver, surface: 'web' });
-    const content = await readPaidContent(res, url);
-    const [receipt] = await penny.receipts.list({ origin: new URL(url).origin, limit: 1 });
-    return { step: 'done', content, receipt, status: res.status };
+    // After redirects, as the pipeline does (E9): the receipt names the site that was really paid.
+    const finalUrl = res.url !== '' ? res.url : url;
+    const content = await readPaidContent(res, finalUrl);
+    const origin = new URL(finalUrl).origin;
+    const receipt = receiptOfVisit(await penny.receipts.list({ origin }), { origin, since });
+    return { step: 'done', content, receipt };
   } catch (error) {
     return { step: 'failed', error };
   }

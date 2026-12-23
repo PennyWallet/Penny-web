@@ -72,7 +72,7 @@ function Welcome() {
       what: 'Most one site can take',
       amount: formatUsdc(DEFAULTS.siteBudgetPerDay),
       per: 'a day',
-      how: 'Checked by Penny on this device. Anything more, it asks.',
+      how: 'Checked by Penny on this device. Anything more is refused.',
     },
   ];
   return (
@@ -298,14 +298,14 @@ function WalletHome({ wallet }: { wallet: WalletRecord }) {
         className="card grid gap-5 p-5 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-6 sm:p-6"
         aria-labelledby="address-h"
       >
-        <div className="size-[136px] shrink-0 sm:size-[152px]">
+        <div className="size-[136px] shrink-0 overflow-hidden rounded-control sm:size-[152px]">
           {qr.data !== undefined ? (
             <img
               src={qr.data}
               alt="QR code of your wallet address"
               width={176}
               height={176}
-              className="animate-fade-in size-full mix-blend-multiply [image-rendering:pixelated]"
+              className="animate-fade-in size-full [image-rendering:pixelated]"
             />
           ) : (
             <Skeleton className="size-full" />

@@ -11,6 +11,7 @@ import { App } from './App.js';
 import { AppContext } from './app-context.js';
 import { loadConfig } from './config.js';
 import './index.css';
+import { getPenny } from './penny.js';
 import { createBrowserPlatform } from './platform.js';
 
 const root = document.getElementById('root');
@@ -36,9 +37,15 @@ if (!loaded.ok) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: 10_000, retry: 1 } },
   });
+  const platform = createBrowserPlatform();
+  // Payments cut off by a closed tab: look them up once, so they don't stay "Waiting" (FLOW.md §4.2). Reads only.
+  getPenny(loaded.config, platform)
+    .receipts.reconcile()
+    .then((r) => (r.length > 0 ? queryClient.invalidateQueries({ queryKey: ['receipts'] }) : null))
+    .catch(() => platform.logger.warn('could not reconcile earlier payments'));
   createRoot(root).render(
     <StrictMode>
-      <AppContext value={{ platform: createBrowserPlatform(), config: loaded.config }}>
+      <AppContext value={{ platform, config: loaded.config }}>
         <QueryClientProvider client={queryClient}>
           <App />
         </QueryClientProvider>
