@@ -6,7 +6,9 @@
  * A wallet link from another browser (`#handoff=…`, or pasted) connects that wallet here after the kit checks it
  * on-chain and the passkey confirms (D26).
  *
- * Roadmap: R5.03, R5.04, R5.14 · Req: W1, W2, W5, L1
+ * A visitor who came from a pay link (`?pay=`) is taken back to it at the end, with test funds (R9.25).
+ *
+ * Roadmap: R5.03, R5.04, R5.14, R9.25 · Req: W1, W2, W5, L1
  */
 import {
   activeDevice,
@@ -24,7 +26,10 @@ import { useApp } from '../app-context.js';
 import { Loading, Notice, Skeleton, StepRuler, Tick } from '../components/Feedback.js';
 import { Link } from '../components/Link.js';
 import { Page } from '../components/Page.js';
+import { TestFunds } from '../components/TestFunds.js';
 import { errorMessage } from '../lib/error-message.js';
+import { parsePayTarget, payPath } from '../lib/pay-link.js';
+import { navigate, useLocation } from '../lib/router.js';
 import { passkeyWallet } from '../penny.js';
 
 const WEB_CAP = DEFAULTS.webCapPerDay;
@@ -58,6 +63,7 @@ export function Onboard() {
   const { config, platform } = useApp();
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
+  const buying = parsePayTarget(useLocation().searchParams.get('pay'), window.location.origin);
   const wallet = () => passkeyWallet(config, platform);
   const refresh = () => queryClient.invalidateQueries();
 
@@ -83,7 +89,7 @@ export function Onboard() {
   const connectHandoff = useMutation({
     mutationFn: (h: WalletHandoff) => wallet().connectFromHandoff(h),
     onSuccess: async () => {
-      window.history.replaceState(null, '', window.location.pathname);
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
       setHandoffInput('');
       await refresh();
     },
@@ -155,9 +161,29 @@ export function Onboard() {
             Keep the passkey synced (iCloud Keychain, Google Password Manager) or on a security key.
           </p>
         </Notice>
-        <Link href="/" className="btn btn-primary w-full no-underline sm:w-auto">
-          Go to my wallet
-        </Link>
+        {buying !== undefined ? (
+          <div className="space-y-3">
+            <p className="text-body text-ink-2">
+              Next: a little test USDC, then back to what you wanted from{' '}
+              <span className="break-all text-ink">{buying.host}</span>.
+            </p>
+            <TestFunds
+              contractId={stored.data.contractId}
+              label="Get test funds and continue"
+              onFunded={() => navigate(payPath(buying.toString()))}
+            />
+            <Link
+              href={payPath(buying.toString())}
+              className="btn btn-quiet -ml-2 text-fine no-underline"
+            >
+              Continue without test funds
+            </Link>
+          </div>
+        ) : (
+          <Link href="/" className="btn btn-primary w-full no-underline sm:w-auto">
+            Go to my wallet
+          </Link>
+        )}
       </Page>
     );
   }
@@ -240,7 +266,11 @@ export function Onboard() {
           <button
             type="button"
             onClick={() => {
-              window.history.replaceState(null, '', window.location.pathname);
+              window.history.replaceState(
+                null,
+                '',
+                window.location.pathname + window.location.search,
+              );
               setHandoffInput('');
             }}
             className="btn btn-quiet -ml-2 text-fine"
