@@ -6,7 +6,7 @@
  * Roadmap: R5.06 · Req: PAY4, PAY10
  */
 import { formatUsdc, PennyError, type Approver, type Penny, type Receipt } from '@penny/core';
-import { Money } from '@penny/ui';
+import { explorerTx, Money } from '@penny/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '../app-context.js';
@@ -15,7 +15,6 @@ import { Notice, ProgressLedger, Tick } from '../components/Feedback.js';
 import { Link } from '../components/Link.js';
 import { Page } from '../components/Page.js';
 import { errorMessage } from '../lib/error-message.js';
-import { explorerTx } from '../lib/explorer.js';
 import { readPaidContent, type PaidContent } from '../lib/paid-content.js';
 import { paidHeadline, receiptOfVisit } from '../lib/paid-receipt.js';
 import { useLocation } from '../lib/router.js';

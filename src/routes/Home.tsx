@@ -5,7 +5,7 @@
  * Roadmap: R5.05 · Req: W3, W4, L3
  */
 import { DEFAULTS, formatUsdc, type DeviceKey, type WalletRecord } from '@penny/core';
-import { CapMeter, Money, ReceiptRow } from '@penny/ui';
+import { CapMeter, explorerAccount, explorerTx, Money, ReceiptRow, timeAgo } from '@penny/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import QRCode from 'qrcode';
 import { useState } from 'react';
@@ -14,9 +14,7 @@ import { Loading, Notice, ReceiptSkeleton, Skeleton } from '../components/Feedba
 import { Link } from '../components/Link.js';
 import { Page } from '../components/Page.js';
 import { errorMessage } from '../lib/error-message.js';
-import { explorerAccount, explorerTx } from '../lib/explorer.js';
 import { claimTestFunds } from '../lib/faucet.js';
-import { timeAgo } from '../lib/time.js';
 import { getPenny } from '../penny.js';
 
 export function Home() {

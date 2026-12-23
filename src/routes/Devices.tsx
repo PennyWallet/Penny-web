@@ -6,7 +6,7 @@
  * Roadmap: R5.08 · Req: L4
  */
 import { formatUsdc, type DeviceKey, type Surface } from '@penny/core';
-import { CapMeter } from '@penny/ui';
+import { CapMeter, explorerTx } from '@penny/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApp } from '../app-context.js';
@@ -14,7 +14,6 @@ import { Loading, Notice, Skeleton } from '../components/Feedback.js';
 import { Link } from '../components/Link.js';
 import { Page } from '../components/Page.js';
 import { errorMessage } from '../lib/error-message.js';
-import { explorerTx } from '../lib/explorer.js';
 import { getPenny, passkeyWallet } from '../penny.js';
 
 const SURFACE: Record<Surface, string> = {

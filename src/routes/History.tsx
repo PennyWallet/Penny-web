@@ -6,14 +6,12 @@
  * Roadmap: R5.09 · Req: H1, H2, H3
  */
 import { formatUsdc } from '@penny/core';
-import { ReceiptRow } from '@penny/ui';
+import { explorerTx, ReceiptRow, timeAgo } from '@penny/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApp } from '../app-context.js';
 import { Loading, Notice, ReceiptSkeleton } from '../components/Feedback.js';
 import { Page } from '../components/Page.js';
-import { explorerTx } from '../lib/explorer.js';
-import { timeAgo } from '../lib/time.js';
 import { getPenny } from '../penny.js';
 
 export function History() {

@@ -18,13 +18,12 @@ import {
 } from '@penny/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Money } from '@penny/ui';
+import { explorerTx, Money } from '@penny/ui';
 import { useApp } from '../app-context.js';
 import { Loading, Notice, Skeleton, StepRuler, Tick } from '../components/Feedback.js';
 import { Link } from '../components/Link.js';
 import { Page } from '../components/Page.js';
 import { errorMessage } from '../lib/error-message.js';
-import { explorerTx } from '../lib/explorer.js';
 import { passkeyWallet } from '../penny.js';
 
 const WEB_CAP = DEFAULTS.webCapPerDay;
