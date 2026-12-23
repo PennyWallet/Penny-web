@@ -274,7 +274,11 @@ function WalletHome({ wallet }: { wallet: WalletRecord }) {
             </Loading>
           ) : recent.data.length === 0 ? (
             <p className="pt-1 pb-4 text-fine text-ink-3">
-              No payments yet. Try the demo article on the merchant page.
+              No payments yet. Get test funds, then buy something from the{' '}
+              <a href={config.merchantsOrigin} className="text-accent underline">
+                demo shops
+              </a>
+              .
             </p>
           ) : (
             <ul className="ledger stagger">

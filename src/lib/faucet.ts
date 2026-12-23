@@ -29,7 +29,11 @@ export async function claimTestFunds(
       body: JSON.stringify({ wallet }),
     });
   } catch {
-    return { ok: false, message: 'The demo server is not reachable. Is `pnpm demo` running?' };
+    return {
+      ok: false,
+      message:
+        'The demo server did not answer. Check your connection and try again. (Running Penny locally? Start it with `pnpm demo`.)',
+    };
   }
   const body: unknown = await res.json().catch(() => undefined);
   const ok = okSchema.safeParse(body);

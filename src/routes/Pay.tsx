@@ -21,8 +21,10 @@ import { useApprover } from '../approver.js';
 import { Notice, ProgressLedger, Tick } from '../components/Feedback.js';
 import { Link } from '../components/Link.js';
 import { Page } from '../components/Page.js';
+import { TestFunds } from '../components/TestFunds.js';
 import { errorMessage } from '../lib/error-message.js';
 import { readPaidContent, type PaidContent } from '../lib/paid-content.js';
+import { onboardPath, parsePayTarget } from '../lib/pay-link.js';
 import { paidHeadline, receiptOfVisit } from '../lib/paid-receipt.js';
 import { useLocation } from '../lib/router.js';
 import { getPenny } from '../penny.js';
@@ -33,21 +35,10 @@ type State =
   | { step: 'done'; content: PaidContent; receipt: Receipt | undefined }
   | { step: 'failed'; error: unknown };
 
-/** Only http(s) links; never javascript:, data: or the PWA itself. */
-function parseTarget(raw: string | null): URL | null {
-  if (raw === null) return null;
-  try {
-    const url = new URL(raw);
-    return url.protocol === 'http:' || url.protocol === 'https:' ? url : null;
-  } catch {
-    return null;
-  }
-}
-
 export function Pay() {
   const raw = useLocation().searchParams.get('url');
-  const target = parseTarget(raw);
-  if (target === null || target.origin === window.location.origin) {
+  const target = parsePayTarget(raw, window.location.origin);
+  if (target === undefined) {
     return (
       <Page
         title="Pay for a link"
@@ -127,7 +118,7 @@ function PayLink({ url }: { url: string }) {
   if (ready.data === null) {
     return (
       <Page title={`Pay ${host}`} lead="You need a Penny wallet first.">
-        <Link href="/onboard" className="btn btn-primary no-underline">
+        <Link href={onboardPath(url)} className="btn btn-primary no-underline">
           Create a wallet
         </Link>
       </Page>
@@ -224,7 +215,7 @@ function PayLink({ url }: { url: string }) {
                 to get a new key and daily limit.
               </p>
             </div>
-            <Link href="/onboard" className="btn btn-secondary no-underline">
+            <Link href={onboardPath(url)} className="btn btn-secondary no-underline">
               Set it up again
             </Link>
           </div>
@@ -236,6 +227,16 @@ function PayLink({ url }: { url: string }) {
             `: ${errorMessage(state.error).detail}`}
         </Notice>
       )}
+      {state.step === 'failed' &&
+        state.error instanceof PennyError &&
+        state.error.code === 'INSUFFICIENT_FUNDS' &&
+        contractId !== undefined && (
+          <TestFunds
+            contractId={contractId}
+            label="Get test funds and try again"
+            onFunded={() => window.location.reload()}
+          />
+        )}
       {state.step === 'done' && (
         <>
           {state.receipt !== undefined && headline !== undefined && (
