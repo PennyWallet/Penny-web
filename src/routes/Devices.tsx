@@ -133,15 +133,20 @@ function DeviceItem({ device }: { device: DeviceKey }) {
 
       {revoke.data !== undefined && (
         <p role="status" className="animate-swap text-fine text-positive">
-          Revoked ·{' '}
-          <a
-            href={explorerTx(revoke.data.tx)}
-            target="_blank"
-            rel="noreferrer"
-            className="underline"
-          >
-            transaction
-          </a>
+          Revoked
+          {revoke.data.tx !== undefined && (
+            <>
+              {' · '}
+              <a
+                href={explorerTx(revoke.data.tx)}
+                target="_blank"
+                rel="noreferrer"
+                className="underline"
+              >
+                transaction
+              </a>
+            </>
+          )}
         </p>
       )}
       {revoke.isError && (

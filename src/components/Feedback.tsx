@@ -73,7 +73,7 @@ export function Tick({ className }: { className?: string }) {
 }
 
 /**
- * The onboarding ruler: one segment per step, filled copper up to the current one, like the cap meter.
+ * The onboarding ruler: one segment per step, filled mint up to the current one, like the cap meter.
  * The sequence carries information (where you are, what's left), so steps are numbered.
  */
 export function StepRuler({ steps, current }: { steps: readonly string[]; current: number }) {

@@ -44,15 +44,3 @@ export function Page({
     </section>
   );
 }
-
-/** Says plainly which roadmap task builds this screen, instead of pretending it works. */
-export function NotBuiltYet({ task, what }: { task: string; what: string }) {
-  return (
-    <div className="rounded-card border border-dashed border-rule-strong px-5 py-5">
-      <p className="text-body text-ink-2">{what}</p>
-      <p className="mt-1 text-fine text-ink-3">
-        This screen is not built yet (roadmap task <span className="font-mono">{task}</span>).
-      </p>
-    </div>
-  );
-}

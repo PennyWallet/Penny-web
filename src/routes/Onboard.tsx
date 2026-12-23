@@ -24,9 +24,9 @@ import { Loading, Notice, Skeleton, StepRuler, Tick } from '../components/Feedba
 import { Link } from '../components/Link.js';
 import { Page } from '../components/Page.js';
 import { errorMessage } from '../lib/error-message.js';
+import { explorerTx } from '../lib/explorer.js';
 import { passkeyWallet } from '../penny.js';
 
-const EXPLORER_TX = 'https://stellar.expert/explorer/testnet/tx/';
 const WEB_CAP = DEFAULTS.webCapPerDay;
 
 const STEPS = ['Your wallet', 'This browser', 'Backup'] as const;
@@ -34,7 +34,7 @@ const STEPS = ['Your wallet', 'This browser', 'Backup'] as const;
 function TxLink({ hash, children }: { hash: string; children: ReactNode }) {
   return (
     <a
-      href={`${EXPLORER_TX}${hash}`}
+      href={explorerTx(hash)}
       target="_blank"
       rel="noreferrer"
       className="text-fine text-accent underline"

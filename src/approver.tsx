@@ -17,22 +17,26 @@ import { useMemo, useState, type ReactNode } from 'react';
 interface Pending {
   request: PaymentRequest;
   reason: AskReason;
+  remainingLabel: string | undefined;
   resolve(result: ApprovalResult): void;
 }
 
-export function useApprover(opts: { remainingLabel?: string } = {}): {
+/** `remaining` reads what this device may still spend today; the sheet opens without it if the read fails. */
+export function useApprover(remaining: () => Promise<string | undefined>): {
   approver: Approver;
   sheet: ReactNode;
 } {
   const [pending, setPending] = useState<Pending | null>(null);
   const approver = useMemo<Approver>(
     () => ({
-      ask: (request, decision) =>
-        new Promise<ApprovalResult>((resolve) => {
-          setPending({ request, reason: decision.reason, resolve });
-        }),
+      ask: async (request, decision) => {
+        const remainingLabel = await remaining().catch(() => undefined);
+        return new Promise<ApprovalResult>((resolve) => {
+          setPending({ request, reason: decision.reason, remainingLabel, resolve });
+        });
+      },
     }),
-    [],
+    [remaining],
   );
   const answer = (result: ApprovalResult) => {
     pending?.resolve(result);
@@ -44,7 +48,9 @@ export function useApprover(opts: { remainingLabel?: string } = {}): {
         request={pending.request}
         reason={pending.reason}
         amountLabel={formatUsdc(pending.request.amount)}
-        {...(opts.remainingLabel === undefined ? {} : { remainingLabel: opts.remainingLabel })}
+        {...(pending.remainingLabel === undefined
+          ? {}
+          : { remainingLabel: pending.remainingLabel })}
         onApprove={(trustSite) => answer({ approved: true, trustSite })}
         onReject={() => answer({ approved: false })}
       />
