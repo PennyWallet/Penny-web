@@ -5,7 +5,14 @@
  *
  * Roadmap: R5.06 · Req: PAY4, PAY10
  */
-import { formatUsdc, PennyError, type Approver, type Penny, type Receipt } from '@penny/core';
+import {
+  activeDevice,
+  formatUsdc,
+  PennyError,
+  type Approver,
+  type Penny,
+  type Receipt,
+} from '@penny/core';
 import { explorerTx, Money } from '@penny/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -66,9 +73,7 @@ function PayLink({ url }: { url: string }) {
   const queryClient = useQueryClient();
   // The pipeline has just read the cap to decide, so this comes from its 15 s cache.
   const remaining = useCallback(async () => {
-    const device = (await platform.store.devices.list()).find(
-      (d) => d.surface === 'web' && !d.revoked,
-    );
+    const device = await activeDevice(platform.store, 'web');
     if (device === undefined) return undefined;
     const usage = await penny.wallet.capUsage(device);
     return `${usage.estimated ? 'About ' : ''}${formatUsdc(usage.remaining)} USDC left today for this browser`;

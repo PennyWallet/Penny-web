@@ -5,7 +5,7 @@
  *
  * Roadmap: R5.08 · Req: L4
  */
-import { formatUsdc, type DeviceKey, type Surface } from '@penny/core';
+import { formatUsdc, walletDevices, type DeviceKey, type Surface } from '@penny/core';
 import { CapMeter, explorerTx } from '@penny/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -26,7 +26,7 @@ export function Devices() {
   const { platform } = useApp();
   const devices = useQuery({
     queryKey: ['devices', 'all'],
-    queryFn: () => platform.store.devices.list(),
+    queryFn: () => walletDevices(platform.store),
   });
   const list = [...(devices.data ?? [])].sort(
     (a, b) => Number(a.revoked) - Number(b.revoked) || b.createdAt - a.createdAt,

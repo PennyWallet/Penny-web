@@ -9,6 +9,7 @@
  * Roadmap: R5.03, R5.04, R5.14 · Req: W1, W2, W5, L1
  */
 import {
+  activeDevice,
   DEFAULTS,
   formatUsdc as usdc,
   handoffCodeFrom,
@@ -67,7 +68,7 @@ export function Onboard() {
   const webDevice = useQuery({
     queryKey: ['devices', 'web'],
     queryFn: async (): Promise<DeviceKey | null> =>
-      (await platform.store.devices.list()).find((d) => d.surface === 'web' && !d.revoked) ?? null,
+      (await activeDevice(platform.store, 'web')) ?? null,
   });
 
   const create = useMutation({
