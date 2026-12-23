@@ -5,7 +5,7 @@
  *
  * Roadmap: R5.10 · Req: L6, L7
  */
-import { DEFAULTS, formatUsdc, type DeviceKey, type SiteRule } from '@penny/core';
+import { activeDevice, DEFAULTS, formatUsdc, type DeviceKey, type SiteRule } from '@penny/core';
 import { Money } from '@penny/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -26,7 +26,7 @@ export function Settings() {
   const device = useQuery({
     queryKey: ['devices', 'web'],
     queryFn: async (): Promise<DeviceKey | null> =>
-      (await platform.store.devices.list()).find((d) => d.surface === 'web' && !d.revoked) ?? null,
+      (await activeDevice(platform.store, 'web')) ?? null,
   });
   // A wallet made here can be handed to another browser even before this browser has its own key (D26).
   const hasWallet = useQuery({

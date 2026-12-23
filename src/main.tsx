@@ -3,6 +3,7 @@
  *
  * Roadmap: R5.01
  */
+import type { Receipt } from '@penny/core';
 import { TestnetBanner } from '@penny/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
@@ -13,6 +14,9 @@ import { loadConfig } from './config.js';
 import './index.css';
 import { getPenny } from './penny.js';
 import { createBrowserPlatform } from './platform.js';
+
+/** Signatures expire within 120 s, so a lost payment has a clear answer soon after. */
+const RECHECK_EVERY_MS = 30_000;
 
 const root = document.getElementById('root');
 if (root === null) throw new Error('index.html has no #root');
@@ -38,11 +42,17 @@ if (!loaded.ok) {
     defaultOptions: { queries: { staleTime: 10_000, retry: 1 } },
   });
   const platform = createBrowserPlatform();
-  // Payments cut off by a closed tab: look them up once, so they don't stay "Waiting" (FLOW.md §4.2). Reads only.
-  getPenny(loaded.config, platform)
-    .receipts.reconcile()
-    .then((r) => (r.length > 0 ? queryClient.invalidateQueries({ queryKey: ['receipts'] }) : null))
-    .catch(() => platform.logger.warn('could not reconcile earlier payments'));
+  // Payments cut off by a closed tab or a site that never answered: look them up now, and again while recent
+  // ones have no result, so they don't stay "Waiting" (FLOW.md §4.2). Reads only.
+  const { receipts } = getPenny(loaded.config, platform);
+  const lookUp = (check: () => Promise<Receipt[]>) =>
+    check()
+      .then((r) =>
+        r.length > 0 ? queryClient.invalidateQueries({ queryKey: ['receipts'] }) : null,
+      )
+      .catch(() => platform.logger.warn('could not look up earlier payments'));
+  void lookUp(() => receipts.reconcile());
+  setInterval(() => void lookUp(() => receipts.recheck()), RECHECK_EVERY_MS);
   createRoot(root).render(
     <StrictMode>
       <AppContext value={{ platform, config: loaded.config }}>

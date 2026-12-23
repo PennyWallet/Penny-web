@@ -4,7 +4,7 @@
  *
  * Roadmap: R5.05 · Req: W3, W4, L3
  */
-import { DEFAULTS, formatUsdc, type DeviceKey, type WalletRecord } from '@penny/core';
+import { activeDevice, DEFAULTS, formatUsdc, type DeviceKey, type WalletRecord } from '@penny/core';
 import { CapMeter, explorerAccount, explorerTx, Money, ReceiptRow, timeAgo } from '@penny/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import QRCode from 'qrcode';
@@ -128,7 +128,7 @@ function WalletHome({ wallet }: { wallet: WalletRecord }) {
   const device = useQuery({
     queryKey: ['devices', 'web'],
     queryFn: async (): Promise<DeviceKey | null> =>
-      (await platform.store.devices.list()).find((d) => d.surface === 'web' && !d.revoked) ?? null,
+      (await activeDevice(platform.store, 'web')) ?? null,
   });
   const usage = useQuery({
     queryKey: ['capUsage', device.data?.id],
