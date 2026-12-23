@@ -3,7 +3,7 @@
  *
  * Config: .env.example (tracked, public testnet values) overridden by the hub .env written by
  * `pnpm run setup`, overridden by process env (`pnpm demo --env`). Only public keys are injected
- * (src/lib/public-env.ts), so no secret from the same file can reach the bundle.
+ * (packages/core/src/config/public-env.ts), so no secret from the same file can reach the bundle.
  *
  * Installable PWA (R5.11): manifest and a service worker that precaches only this app's own built files.
  * Chain, merchant and relayer calls are cross-origin and never cached.
@@ -17,7 +17,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { publicEnv } from './src/lib/public-env.js';
+import { publicEnv } from '../../packages/core/src/config/public-env.js';
 
 const hub = (file: string): string => fileURLToPath(new URL(`../../${file}`, import.meta.url));
 const readEnvFile = (file: string): Record<string, string | undefined> =>

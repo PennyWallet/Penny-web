@@ -7,7 +7,7 @@
  * Roadmap: R5.07 · Req: L2
  */
 import { formatUsdc, pairingCode, parseApproveFragment, type PairingRequest } from '@penny/core';
-import { PairingCode } from '@penny/ui';
+import { explorerTx, PairingCode } from '@penny/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { useApp } from '../app-context.js';
@@ -15,7 +15,6 @@ import { Notice, Tick } from '../components/Feedback.js';
 import { Link } from '../components/Link.js';
 import { Page } from '../components/Page.js';
 import { errorMessage } from '../lib/error-message.js';
-import { explorerTx } from '../lib/explorer.js';
 import { callbackTarget, sendCallback, type CallbackTarget } from '../lib/pairing-callback.js';
 import { passkeyWallet } from '../penny.js';
 
