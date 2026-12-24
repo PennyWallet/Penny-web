@@ -155,11 +155,16 @@ export function Onboard() {
           </div>
         </div>
         <Notice tone="caution" role="note" className="space-y-1 px-5 py-4">
-          <p className="text-body font-semibold">Your passkey is the only way into this wallet.</p>
+          <p className="text-body font-semibold">
+            Right now your passkey is the only way into this wallet.
+          </p>
           <p className="text-ink-2">
             If you lose every device that holds it, the wallet and its funds can't be recovered.
-            Keep the passkey synced (iCloud Keychain, Google Password Manager) or on a security key.
+            Keep it synced (iCloud Keychain, Google Password Manager), and add a backup passkey.
           </p>
+          <Link href="/settings#access-h" className="btn btn-quiet -ml-2 text-fine no-underline">
+            Add a backup passkey in Settings
+          </Link>
         </Notice>
         {buying !== undefined ? (
           <div className="space-y-3">
@@ -236,7 +241,11 @@ export function Onboard() {
     return (
       <Page
         title="Open your wallet here"
-        lead="This link comes from a browser where you already use Penny. Penny checks the wallet on Stellar testnet, then your passkey confirms it's yours."
+        lead={
+          handoff.ok && handoff.value.backup !== undefined
+            ? 'This is a recovery link for a backup passkey. Penny checks the wallet on Stellar testnet, then the backup passkey opens it. Only use a recovery link you saved yourself.'
+            : "This link comes from a browser where you already use Penny. Penny checks the wallet on Stellar testnet, then your passkey confirms it's yours."
+        }
       >
         <StepRuler steps={STEPS} current={0} />
         <div className="card space-y-4 p-5 sm:p-6">
@@ -256,7 +265,9 @@ export function Onboard() {
               >
                 {connectHandoff.isPending
                   ? 'Checking… (confirm the passkey)'
-                  : 'Confirm with your passkey'}
+                  : handoff.value.backup !== undefined
+                    ? 'Open with your backup passkey'
+                    : 'Confirm with your passkey'}
               </button>
               {connectHandoff.error !== null && <Failure error={connectHandoff.error} />}
             </>
@@ -305,7 +316,7 @@ export function Onboard() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
-            maxLength={64}
+            maxLength={24}
             autoComplete="username"
             placeholder="e.g. Ada"
             aria-describedby="passkey-name-hint"
@@ -341,7 +352,8 @@ export function Onboard() {
         }}
       >
         <label htmlFor="handoff-link" className="block text-fine text-ink-2">
-          Using Penny in another browser? Paste the wallet link from its Settings page.
+          Using Penny in another browser, or lost your main passkey? Paste your wallet link or
+          recovery link.
         </label>
         <div className="flex gap-2">
           <input

@@ -10,6 +10,7 @@ import { Money } from '@penny/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useApp } from '../app-context.js';
+import { Access } from '../components/Access.js';
 import { Loading, Skeleton } from '../components/Feedback.js';
 import { Link } from '../components/Link.js';
 import { OpenElsewhere } from '../components/OpenElsewhere.js';
@@ -87,7 +88,12 @@ export function Settings() {
         <Link href="/onboard" className="btn btn-primary no-underline">
           Create or connect a wallet
         </Link>
-        {hasWallet.data === true && <OpenElsewhere />}
+        {hasWallet.data === true && (
+          <>
+            <Access />
+            <OpenElsewhere />
+          </>
+        )}
       </Page>
     );
   }
@@ -219,6 +225,7 @@ export function Settings() {
         )}
       </section>
 
+      <Access />
       <OpenElsewhere />
     </Page>
   );
