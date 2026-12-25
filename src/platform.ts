@@ -23,5 +23,7 @@ export function createBrowserPlatform(db: PennyDb = new PennyDb(DB_NAME)): Platf
       window.open(url, '_blank', 'noopener,noreferrer');
     },
     fetch: (input, init) => window.fetch(input, init),
+    // Tabs share one database: Web Locks lets one at a time check a site's limits and record a payment.
+    exclusive: (name, work) => navigator.locks.request(name, work),
   };
 }
