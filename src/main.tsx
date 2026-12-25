@@ -12,6 +12,7 @@ import { App } from './App.js';
 import { AppContext } from './app-context.js';
 import { loadConfig } from './config.js';
 import './index.css';
+import { checkOnStartup } from './lib/startup-check.js';
 import { getPenny } from './penny.js';
 import { createBrowserPlatform } from './platform.js';
 
@@ -51,7 +52,14 @@ if (!loaded.ok) {
         r.length > 0 ? queryClient.invalidateQueries({ queryKey: ['receipts'] }) : null,
       )
       .catch(() => platform.logger.warn('could not look up earlier payments'));
-  void lookUp(() => receipts.reconcile());
+  // Another tab may be paying right now, so only a lone tab may fail payments that were never signed.
+  void lookUp(() =>
+    checkOnStartup(
+      navigator.locks,
+      () => receipts.reconcile(),
+      () => receipts.recheck(),
+    ),
+  );
   setInterval(() => void lookUp(() => receipts.recheck()), RECHECK_EVERY_MS);
   createRoot(root).render(
     <StrictMode>
