@@ -147,11 +147,11 @@ function WalletHome({ wallet }: { wallet: WalletRecord }) {
 
   const faucet = useMutation({
     mutationFn: () => claimTestFunds(config.merchantsOrigin, wallet.contractId),
-    onSuccess: (r) => {
-      if (r.ok) {
-        penny.wallet.invalidate();
-        void queryClient.invalidateQueries({ queryKey: ['balance'] });
-      }
+    onSuccess: async (r) => {
+      if (!r.ok) return;
+      penny.wallet.invalidate();
+      // Waited for, so "arrived" never shows next to the old balance (R9.33).
+      await queryClient.invalidateQueries({ queryKey: ['balance'] });
     },
   });
 
