@@ -55,6 +55,12 @@ export function Home() {
 function Welcome() {
   const rules = [
     {
+      what: "An agent's terminal can spend",
+      amount: formatUsdc(DEFAULTS.cliCapPerDay),
+      per: 'a day',
+      how: 'Enforced on-chain by your wallet, whatever the agent does.',
+    },
+    {
       what: 'This browser can spend',
       amount: formatUsdc(DEFAULTS.webCapPerDay),
       per: 'a day',
@@ -64,20 +70,25 @@ function Welcome() {
       what: 'Pays without asking',
       amount: formatUsdc(DEFAULTS.autoPayLimit),
       per: 'or less',
-      how: 'Only on sites you chose to trust. Checked by Penny on this device.',
+      how: 'In a browser, only on sites you trust. A terminal using --yes pays any site. Checked by Penny.',
     },
     {
       what: 'Most one site can take',
       amount: formatUsdc(DEFAULTS.siteBudgetPerDay),
       per: 'a day',
-      how: 'Checked by Penny on this device. Anything more is refused.',
+      how: 'Counted on each device. Checked by Penny; anything more is refused.',
     },
+  ];
+  const steps = [
+    { what: '1. Create a wallet here and get test funds.' },
+    { what: "2. Pair the agent's terminal, and approve it here.", command: 'stellar-pay login' },
+    { what: '3. The agent pays on its own.', command: 'stellar-pay pay <url> --yes' },
   ];
   return (
     <Page
       display
-      title="Pay for the web, a few cents at a time."
-      lead="Penny pays for articles, files and APIs that ask for payment (HTTP 402) in test USDC on Stellar testnet, within limits you set and the chain enforces."
+      title="Give your agent a budget it can't exceed."
+      lead="Your script or AI agent pays for APIs, articles and files that answer HTTP 402, in test USDC on Stellar testnet. The chain enforces its daily limit, and you can switch it off from here."
     >
       <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
         <Link href="/onboard" className="btn btn-primary h-12 px-6 text-lead no-underline">
@@ -86,7 +97,36 @@ function Welcome() {
         <p className="text-fine text-ink-3">One passkey. No seed phrase, no fees to set up.</p>
       </div>
 
-      <section aria-labelledby="rules-h" className="card mt-10 sm:mt-14">
+      <section aria-labelledby="agent-h" className="card mt-10 p-5 sm:mt-14 sm:p-6">
+        <h2 id="agent-h" className="text-body font-semibold text-ink">
+          How an agent pays
+        </h2>
+        <ol className="mt-4 space-y-4">
+          {steps.map((s) => (
+            <li key={s.what} className="text-body text-ink">
+              {s.what}
+              {s.command && (
+                <code className="mt-1 block font-mono text-fine break-all text-ink-2">
+                  {s.command}
+                </code>
+              )}
+            </li>
+          ))}
+        </ol>
+        <p className="mt-4 text-fine text-ink-3">
+          <a
+            href="https://github.com/PennyWallet/Penny/blob/main/apps/cli/README.md"
+            target="_blank"
+            rel="noreferrer"
+            className="animate-swap text-fine text-positive"
+          >
+            Set up the command line
+          </a>
+          . You can also pay from this app or the browser extension.
+        </p>
+      </section>
+
+      <section aria-labelledby="rules-h" className="card">
         <h2 id="rules-h" className="px-5 pt-5 text-body font-semibold text-ink sm:px-6">
           The limits, before you spend anything
         </h2>
@@ -109,8 +149,8 @@ function Welcome() {
         </dl>
       </section>
       <p className="text-fine text-ink-3">
-        These are the defaults; you can lower them later. Test USDC has no value, and Penny is
-        unaudited.
+        You can change the last two for this browser in Settings. Test USDC has no value, and Penny
+        is unaudited.
       </p>
     </Page>
   );
