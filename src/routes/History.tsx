@@ -1,7 +1,7 @@
 /**
  * Every payment made from this browser, newest first: site, path (no query string), amount, protocol, time,
  * status (including "paid, not delivered"), and an explorer link. "Clear history" removes finished payments
- * only; payments still in flight are kept so they can be reconciled (E18).
+ * older than a day (the site budget counts the rest); payments in flight are kept to be reconciled (E18).
  *
  * Roadmap: R5.09 · Req: H1, H2, H3
  */
@@ -79,8 +79,9 @@ export function History() {
             className="animate-swap space-y-3 rounded-control bg-danger-wash p-4"
           >
             <p className="text-body text-ink">
-              Delete the finished payments from this device? This can't be undone. Payments still in
-              progress are kept.
+              Delete the finished payments from this device? This can't be undone. Payments from the
+              last 24 hours stay, because each site's daily limit is counted from them, and so do
+              payments still in progress.
             </p>
             <div className="flex flex-wrap gap-2">
               <button
