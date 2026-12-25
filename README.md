@@ -4,15 +4,15 @@ The web app of [Penny](https://github.com/PennyWallet/Penny), a wallet that pays
 
 **Live (testnet):** https://penny-wallet-app.vercel.app
 
-| Page        | What it does                                                                  |
-| ----------- | ----------------------------------------------------------------------------- |
-| `/onboard`  | Create a wallet with a passkey, or open one you already have                  |
-| `/`         | Balance, what's left today, test funds, recent payments                       |
-| `/pay?url=` | Pay a link: shows the site, the amount and who gets paid, then the content    |
-| `/approve`  | Pair a terminal or the extension: compare the code, approve with your passkey |
-| `/devices`  | Every passkey and device on the wallet, and removing them                     |
-| `/history`  | Payments made from this browser                                               |
-| `/settings` | Limits, a backup passkey, and a link or QR code to open the wallet elsewhere  |
+| Page        | What it does                                                                                 |
+| ----------- | -------------------------------------------------------------------------------------------- |
+| `/onboard`  | Create a wallet with a passkey, or open one you already have                                 |
+| `/`         | Balance, what's left today, test funds, recent payments                                      |
+| `/pay?url=` | Pay a link: shows the site, the amount and who gets paid, then the content                   |
+| `/approve`  | Pair a terminal or the extension: compare the code, approve with your passkey                |
+| `/devices`  | Devices that can pay, what each has spent today, and removing them                           |
+| `/history`  | Payments made from this browser                                                              |
+| `/settings` | Limits, who can use the wallet, a backup passkey, and a link or QR code to open it elsewhere |
 
 ## Good to know
 
