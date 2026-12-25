@@ -59,8 +59,8 @@ export function Devices() {
         </ul>
       )}
       <p className="text-fine text-ink-3">
-        To add your browser extension, open it and choose “Connect to Penny”; it will send you to a
-        pairing page here. Devices added from another browser are listed in{' '}
+        To add your browser extension, open it and choose “Connect to your Penny wallet”; it will
+        send you to a pairing page here. Devices added from another browser are listed in{' '}
         <Link href="/settings" className="text-accent underline">
           Settings
         </Link>
