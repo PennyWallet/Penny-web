@@ -12,6 +12,7 @@ import { App } from './App.js';
 import { AppContext } from './app-context.js';
 import { loadConfig } from './config.js';
 import './index.css';
+import { watchForUpdate } from './lib/app-update.js';
 import { checkOnStartup } from './lib/startup-check.js';
 import { getPenny } from './penny.js';
 import { createBrowserPlatform } from './platform.js';
@@ -21,6 +22,13 @@ const RECHECK_EVERY_MS = 30_000;
 
 const root = document.getElementById('root');
 if (root === null) throw new Error('index.html has no #root');
+
+watchForUpdate({
+  worker: 'serviceWorker' in navigator ? navigator.serviceWorker : undefined,
+  page: window,
+  pathname: () => window.location.pathname,
+  reload: () => window.location.reload(),
+});
 
 const loaded = loadConfig();
 if (!loaded.ok) {
