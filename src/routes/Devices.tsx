@@ -13,6 +13,7 @@ import { useApp } from '../app-context.js';
 import { Loading, Notice, Skeleton } from '../components/Feedback.js';
 import { Link } from '../components/Link.js';
 import { Page } from '../components/Page.js';
+import { SellerList } from '../components/SellerList.js';
 import { errorMessage } from '../lib/error-message.js';
 import { getPenny, passkeyWallet } from '../penny.js';
 
@@ -132,6 +133,13 @@ function DeviceItem({ device }: { device: DeviceKey }) {
       )}
       {!device.revoked && usage.isError && (
         <p className="text-fine text-ink-3">Couldn't read today's use from the chain.</p>
+      )}
+
+      {!device.revoked && device.sellers !== undefined && (
+        <section aria-label="Approved sellers" className="space-y-2">
+          <p className="text-fine text-ink-2">Can pay only these sellers, enforced on-chain</p>
+          <SellerList sellers={device.sellers} />
+        </section>
       )}
 
       {revoke.data !== undefined && (

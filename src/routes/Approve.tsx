@@ -4,7 +4,10 @@
  * on the device, then the passkey adds the device's rule. The result goes back to the device (extension
  * message or loopback), which verifies it on-chain itself. With no callback, the user copies it over.
  *
- * Roadmap: R5.07 · Req: L2
+ * A terminal can also ask to pay only some sellers. The page lists them with their addresses, because the names are
+ * the terminal's own words, and the passkey puts the list on-chain (D47).
+ *
+ * Roadmap: R5.07, R8.01 · Req: L2, L8
  */
 import { formatUsdc, pairingCode, parseApproveFragment, type PairingRequest } from '@penny/core';
 import { explorerTx, PairingCode } from '@penny/ui';
@@ -14,6 +17,7 @@ import { useApp } from '../app-context.js';
 import { Notice, Tick } from '../components/Feedback.js';
 import { Link } from '../components/Link.js';
 import { Page } from '../components/Page.js';
+import { SellerList } from '../components/SellerList.js';
 import { errorMessage } from '../lib/error-message.js';
 import { callbackTarget, sendCallback, type CallbackTarget } from '../lib/pairing-callback.js';
 import { passkeyWallet } from '../penny.js';
@@ -128,7 +132,9 @@ function ApproveRequest({
           <Tick className="size-10 shrink-0 text-positive" />
           <div className="min-w-0">
             <p className="font-medium">
-              {device.label} can now pay, up to {formatUsdc(device.capPerPeriod)} USDC a day.
+              {device.label} can now pay{' '}
+              {device.sellers === undefined ? '' : 'only the sellers you approved, '}up to{' '}
+              {formatUsdc(device.capPerPeriod)} USDC a day.
             </p>
             <p className="text-fine text-ink-2">
               Rule {device.contextRuleId} ·{' '}
@@ -179,7 +185,22 @@ function ApproveRequest({
             term="Daily limit"
             value={`${formatUsdc(BigInt(req.capUsdc))} USDC, enforced on-chain`}
           />
+          {req.surface === 'cli' && req.sellers === undefined && (
+            <Row term="Can pay" value="Any seller" />
+          )}
         </dl>
+        {req.sellers !== undefined && (
+          <section aria-labelledby="sellers" className="space-y-3">
+            <h2 id="sellers" className="font-medium">
+              It can pay only {req.sellers.length === 1 ? 'this seller' : 'these sellers'}, enforced
+              on-chain
+            </h2>
+            <SellerList sellers={req.sellers} />
+            <p className="text-fine text-ink-2">
+              The device supplied the names. The chain checks the addresses.
+            </p>
+          </section>
+        )}
         {code.data !== undefined && <PairingCode code={code.data} />}
         <p className="text-fine text-ink-2">
           The same code must be showing on the device. If it isn't, close this page: someone else's
