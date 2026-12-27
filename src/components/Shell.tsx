@@ -7,7 +7,9 @@
  */
 import { TestnetBanner } from '@penny/ui';
 import type { ReactNode } from 'react';
-import { useLocation } from '../lib/router.js';
+import { useUpdateReady } from '../lib/app-update.js';
+import { matchRoute, useLocation } from '../lib/router.js';
+import { Notice } from './Feedback.js';
 import { Link } from './Link.js';
 
 type IconName = 'wallet' | 'history' | 'devices' | 'settings';
@@ -21,6 +23,8 @@ const NAV: readonly { href: string; label: string; icon: IconName }[] = [
 
 export function Shell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
+  // Not on /pay: reloading a payment page can pay again.
+  const offerUpdate = useUpdateReady() && matchRoute(pathname) !== '/pay';
   return (
     <div className="flex min-h-dvh flex-col bg-paper text-ink">
       <TestnetBanner />
@@ -66,6 +70,20 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-8 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:pb-16">
+        {offerUpdate && (
+          <Notice tone="caution" role="status" className="mb-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p>This page is from an older version of Penny. Reload it before you go on.</p>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => window.location.reload()}
+              >
+                Reload
+              </button>
+            </div>
+          </Notice>
+        )}
         {children}
       </main>
 
