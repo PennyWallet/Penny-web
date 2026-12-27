@@ -5,11 +5,17 @@
  * message or loopback), which verifies it on-chain itself. With no callback, the user copies it over.
  *
  * A terminal can also ask to pay only some sellers. The page lists them with their addresses, because the names are
- * the terminal's own words, and the passkey puts the list on-chain (D47).
+ * the terminal's own words, and the passkey puts the list on-chain (D47). They share the daily limit (D48).
  *
- * Roadmap: R5.07, R8.01 · Req: L2, L8
+ * Roadmap: R5.07, R8.01, R9.77 · Req: L2, L8
  */
-import { formatUsdc, pairingCode, parseApproveFragment, type PairingRequest } from '@penny/core';
+import {
+  formatUsdc,
+  pairingCode,
+  parseApproveFragment,
+  sellerShare,
+  type PairingRequest,
+} from '@penny/core';
 import { explorerTx, PairingCode } from '@penny/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, useSyncExternalStore } from 'react';
@@ -181,10 +187,7 @@ function ApproveRequest({
         <dl className="space-y-3">
           <Row term="Device" value={req.label} />
           <Row term="Kind" value={SURFACE[req.surface]} />
-          <Row
-            term="Daily limit"
-            value={`${formatUsdc(BigInt(req.capUsdc))} USDC, enforced on-chain`}
-          />
+          <Row term="Daily limit" value={`${formatUsdc(limitOf(req))} USDC, enforced on-chain`} />
           {req.surface === 'cli' && req.sellers === undefined && (
             <Row term="Can pay" value="Any seller" />
           )}
@@ -195,7 +198,7 @@ function ApproveRequest({
               It can pay only {req.sellers.length === 1 ? 'this seller' : 'these sellers'}, enforced
               on-chain
             </h2>
-            <SellerList sellers={req.sellers} />
+            <SellerList sellers={req.sellers} dailyLimit={BigInt(req.capUsdc)} />
             <p className="text-fine text-ink-2">
               The device supplied the names. The chain checks the addresses.
             </p>
@@ -233,6 +236,14 @@ function ApproveRequest({
       </div>
     </Page>
   );
+}
+
+/** What the device can spend a day. Sellers get whole cents each, so together it can be a little less (D48). */
+function limitOf({ capUsdc, sellers }: PairingRequest): bigint {
+  const limit = BigInt(capUsdc);
+  return sellers === undefined
+    ? limit
+    : sellerShare(limit, sellers.length) * BigInt(sellers.length);
 }
 
 function Row({ term, value }: { term: string; value: string }) {

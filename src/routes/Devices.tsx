@@ -138,7 +138,7 @@ function DeviceItem({ device }: { device: DeviceKey }) {
       {!device.revoked && device.sellers !== undefined && (
         <section aria-label="Approved sellers" className="space-y-2">
           <p className="text-fine text-ink-2">Can pay only these sellers, enforced on-chain</p>
-          <SellerList sellers={device.sellers} />
+          <SellerList sellers={device.sellers} dailyLimit={device.capPerPeriod} />
         </section>
       )}
 
