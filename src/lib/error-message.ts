@@ -24,7 +24,6 @@ export function errorMessage(err: unknown): { title: string; detail?: string } {
     case 'UNSUPPORTED_METHOD':
       return { title: "This site can't be paid with Penny" };
     case 'EXPIRED':
-    case 'PRICE_CHANGED':
       return { title: 'Payment expired, try again' };
     default:
       return { title: 'Something went wrong', detail: err.message };
