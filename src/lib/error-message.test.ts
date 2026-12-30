@@ -16,6 +16,13 @@ describe('errorMessage', () => {
     });
   });
 
+  it('never tells you to pay again when a site changed its price, because it could still take the first payment', () => {
+    expect(errorMessage(new PennyError('PRICE_CHANGED', 'Penny stopped'))).toEqual({
+      title: 'Something went wrong',
+      detail: 'Penny stopped',
+    });
+  });
+
   it('handles non-Penny errors without throwing', () => {
     expect(errorMessage(new Error('boom'))).toEqual({
       title: 'Something went wrong',
